@@ -1,5 +1,8 @@
 # Linda 0.4.8.7 — Fresh Key bez kreditu + role
 
+> **Společná architektura Fresh Crackers (9. 12. 2026):** [FRESH-ARCHITECTURE.md](FRESH-ARCHITECTURE.md) – cílový standard a role tohoto projektu; má přednost před historickými návrhy architektury. Starší dokumentace zůstává evidencí dosavadního stavu.
+
+
 - Fresh Key/AI Engine účet se může automaticky připravit z Lindy; není placený a nevyžaduje kredity.
 - V Propojení je vždy tlačítko **Spravovat propojení** do centrálního AI Enginu.
 - Oprávnění jsou sjednocena na Vlastník / Správce / Editor / Čtenář.
