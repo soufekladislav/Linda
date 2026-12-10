@@ -2151,3 +2151,34 @@ async def root(request: Request):
         return _redirect("linda", f"&project_id={request.query_params.get('project_id')}" if request.query_params.get("project_id") else "")
 
     return HTMLResponse("404", status_code=404)
+
+
+# Fresh Feedback: Karel owns the records; Linda only submits and reads.
+from . import fresh_feedback as feedback_service
+
+@app.get('/feedback', response_class=HTMLResponse)
+def feedback_page(request: Request, after_id: int = 0):
+    user=require_user(request)
+    actor={'id':user['id'],'name':user.get('name',''),'admin':is_superadmin(user)}
+    try:
+        result=feedback_service.list_page('linda',actor,after_id)
+        unavailable=False
+    except feedback_service.Unavailable:
+        result=dict(records=[],has_more=False,next_after_id=0); unavailable=True
+    return HTMLResponse(templates.get_template('fresh_feedback.html').render(rows=result['records'],has_more=result['has_more'],
+        next_after_id=result['next_after_id'],unavailable=unavailable,feedback_path='/feedback',feedback_back='/',
+        feedback_csrf=csrf_token(request),feedback_admin=actor['admin']),status_code=503 if unavailable else 200,headers={'Cache-Control':'no-store'})
+
+@app.post('/feedback/submit')
+def feedback_submit(request: Request, body: dict):
+    user=require_user(request)
+    verify_csrf(request,request.headers.get('X-CSRF-Token'))
+    if request.session.get('actor_user'): raise HTTPException(403,'Feedback nelze odeslat při impersonaci.')
+    actor={'id':user['id'],'name':user.get('name','')}
+    try:
+        feedback_service.submit('linda',actor,body)
+        return JSONResponse({'ok':True})
+    except ValueError:
+        return JSONResponse({'ok':False,'error':'Neplatný podnět.'},status_code=400)
+    except feedback_service.Unavailable:
+        return JSONResponse({'ok':False,'error':'Uložení v Karlovi nebylo potvrzeno.'},status_code=503)
