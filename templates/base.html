@@ -10,36 +10,38 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/css/app.css?v={{ app_version }}">
-  <link rel="stylesheet" href="/assets/css/ux042.css?v={{ app_version }}">
-  <link rel="stylesheet" href="/assets/css/ux045.css?v={{ app_version }}">
-  <link rel="stylesheet" href="/assets/css/ux046.css?v={{ app_version }}">
+  <link rel="stylesheet" href="/assets/css/linda-domain.css?v={{ app_version }}">
   <link rel="stylesheet" href="/assets/library/fresh-typography/v1/typography.css?v=1.1.0">
   <link rel="stylesheet" href="/assets/library/fresh-typography/v1/menu.css?v=1.1.0">
   <link rel="stylesheet" href="/assets/css/fresh-typography-linda.css?v={{ app_version }}">
+  <link rel="stylesheet" href="/assets/library/fresh-form/v1/form.css?v=1.0.0">
+  <link rel="stylesheet" href="/assets/library/fresh-search-filter/v1/search-filter.css?v=1.1.0">
+  <link rel="stylesheet" href="/assets/library/fresh-widgets/v1/widgets.css?v=1.0.0">
+  <script defer src="/assets/library/fresh-form/v1/form.js?v=1.0.0"></script>
+  <script defer src="/assets/library/fresh-search-filter/v1/search-filter.js?v=1.1.0"></script>
+  <script defer src="/assets/library/fresh-widgets/v1/widgets.js?v=1.0.0"></script>
 </head>
 <body class="{{ 'auth-page042' if not user else 'workspace-page042' }} page-{{ current_page }}" data-status-poll="{{ '1' if user else '0' }}" data-current-project="{{ current_project_id or 0 }}">
 {% if user %}
 <div class="app app042">
-  <aside class="sidebar sidebar042 fresh-ux-sidebar" id="appSidebar" aria-label="Hlavní navigace">
+  <aside class="sidebar sidebar042 fresh-ux-sidebar global-sidebar project-sidebar karel-navigation" id="appSidebar" aria-label="Hlavní navigace">
     <div class="fresh-ux-sidebar-work">
-    <div class="brand brand042 brand043"><div class="logo app-logo linda-brand-avatar043"><img src="{{ linda_image }}" alt="Linda"></div><div><strong>Linda</strong><small>Fresh AI Social · AI Social Media Specialist</small></div></div>
-    <div class="project-switch042"><span class="project-switch-label042">Projekt</span>{% if project_options_global %}<select data-project-switch aria-label="Vybrat projekt">{% for p in project_options_global %}<option value="{{ p.id }}" {{ 'selected' if p.id == current_project_id else '' }}>{{ p.name }}</option>{% endfor %}</select><a href="?page=projects" class="project-manage042">Spravovat projekty</a>{% else %}<a class="btn small" href="?page=projects&new=1">+ Založit projekt</a>{% endif %}</div>
-    {% if current_project %}<nav class="project-nav042" aria-label="Projektové menu">{% for key,label in project_nav %}<a href="?page={{ key }}&project_id={{ current_project_id }}" class="{{ 'active' if current_page == key else '' }}"><span class="nav-dot042"></span><span>{{ label }}</span>{% if key == 'content' and approval_count is defined and approval_count %}<b class="nav-count042">{{ approval_count }}</b>{% endif %}</a>{% endfor %}</nav>{% endif %}
-    <nav class="global-nav042" aria-label="Projekty"><a href="?page=projects" class="{{ 'active' if current_page == 'projects' else '' }}">Projekty</a></nav>
+      <a class="side-brand karel-brand" href="?page=dashboard" aria-label="Linda – pracovní prostor"><img src="{{ linda_image }}" alt=""><span><strong>Linda</strong><small>Marketingová specialistka</small></span></a>
+      <div class="side-group-label">AKTIVNÍ PROJEKT</div>
+      {% if project_options_global %}<label class="sr-only" for="global-project-switch">Vybrat projekt</label><select class="unified-switch" id="global-project-switch" data-project-switch>{% for p in project_options_global %}<option value="{{ p.id }}" {{ 'selected' if p.id == current_project_id else '' }}>{{ p.name }}</option>{% endfor %}</select>{% endif %}
+      <div class="side-project-links"><a href="?page=projects">Všechny projekty</a><a href="?page=projects&new=1">+ Nový projekt</a></div>
+      {% if current_project %}<nav class="project-menu unified-menu karel-primary-menu" aria-label="Nabídka projektu">{% for key,label in project_nav %}<a href="?page={{ key }}&project_id={{ current_project_id }}" class="{{ 'active' if current_page == key else '' }}" {% if current_page == key %}aria-current="page"{% endif %}><span class="karel-nav-icon" aria-hidden="true">{{ {'dashboard':'L','calendar':'K','content':'O','media':'M','analytics':'A','linda':'L','blog':'Č'}.get(key,label[:1]) }}</span><b>{{ label }}</b>{% if key == 'content' and approval_count is defined and approval_count %}<small>{{ approval_count }}</small>{% endif %}</a>{% endfor %}</nav>{% endif %}
     </div>
     <div class="fresh-ux-sidebar-management">
-      <div class="sidebar-separator042"></div>
-      <nav class="global-nav042" aria-label="Správa">
-        <a href="?page=settings{% if current_project_id %}&project_id={{ current_project_id }}{% endif %}" class="{{ 'active' if current_page in ['settings','connectors','knowledge','references','project_setup'] else '' }}">Nastavení</a>
-        <a href="?page=notifications" class="{{ 'active' if current_page == 'notifications' else '' }}">Upozornění{% if unread_count %} · {{ unread_count }}{% endif %}</a>
-        <a href="/feedback">Zpětná vazba</a>
-        {% if user.role in ['admin','superadmin'] %}<a href="?page=diagnostics" class="{{ 'active' if current_page == 'diagnostics' else '' }}">Diagnostika</a>{% endif %}
-        {% if user.role == 'superadmin' %}<a href="?page=admin" class="{{ 'active' if current_page == 'admin' else '' }}">Superadmin</a>{% endif %}
-        <a class="fresh-ux-account-link {{ 'active' if current_page == 'account' else '' }}" href="?page=account" aria-label="Nastavení účtu – {{ user.name }}">{{ user.name }}</a>
-        <a href="?page=logout" class="fresh-ux-logout">Odhlásit se</a>
+      <nav class="side-bottom unified-bottom karel-side-footer" aria-label="Správa">
+        <a href="?page=settings{% if current_project_id %}&project_id={{ current_project_id }}{% endif %}" {% if current_page in ['settings','connectors','knowledge','references','project_setup'] %}aria-current="page"{% endif %}>Nastavení</a>
+        <a href="?page=notifications" {% if current_page == 'notifications' %}aria-current="page"{% endif %}>Upozornění{% if unread_count %} · {{ unread_count }}{% endif %}</a>
+        {% if user.role in ['admin','superadmin'] %}<a href="?page=diagnostics">Diagnostika</a>{% endif %}
+        {% if user.role == 'superadmin' %}<a href="?page=admin" {% if current_page in ['admin','feedback'] %}aria-current="page"{% endif %}>Superadmin</a>{% endif %}
+        <a class="karel-account-link fresh-ux-account-link" href="?page=account" {% if current_page == 'account' %}aria-current="page"{% endif %}><span>{{ user.name }}</span><small>Můj účet</small></a>
+        <a href="?page=logout" class="side-logout">Odhlásit se</a>
+        <a href="?page=about">O aplikaci <small>v{{ app_version }}</small></a>
       </nav>
-      <div class="sidebar-footer373 sidebar-footer042"><a class="{{ 'active' if current_page == 'about' else '' }}" href="?page=about">ⓘ O aplikaci</a><small>Fresh Crackers · v{{ app_version }}</small></div>
     </div>
   </aside>
   <button type="button" class="sidebar-backdrop045" data-menu-backdrop aria-label="Zavřít menu" aria-hidden="true" tabindex="-1"></button>
@@ -59,6 +61,8 @@
   </main>
 </div>
 <div id="toastStack37" class="toast-stack37"></div>
+{% if not actor_user and csrf %}<div data-fw-feedback data-submit-url="/feedback/submit" data-csrf="{{ csrf }}"></div>{% endif %}
+<div data-fw-chat data-app-code="linda" data-title="Linda · marketingová specialistka" data-launch-label="Chat s Lindou" data-avatar="{{ linda_image }}" data-enabled="0" data-activation-error="configuration" data-footer-url="/?page=dashboard{% if current_project_id %}&project_id={{ current_project_id }}{% endif %}" data-footer-label="Otevřít stávající chat Lindy"></div>
 {% endif %}
 <script src="/assets/js/app.js?v={{ app_version }}"></script>
 <script src="/assets/js/ux042.js?v={{ app_version }}"></script>
