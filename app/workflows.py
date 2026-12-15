@@ -52,6 +52,7 @@ DEFAULT_WORKFLOWS: list[dict[str, Any]] = [
 
 
 DEFAULT_PLANNED_TASKS: list[dict[str, Any]] = [
+    {"key":"daily_web_sync","label":"Denní aktualizace znalostí webu","task":"wordpress_sync","cadence":"daily","hour":4,"weekday":0,"enabled":True,"project_id":None,"description":"Načte veřejný obsah přes Fresh Core, bez AI při nezměněném katalogu. Projekty rozloží v čase."},
     {"key":"daily_project_check","label":"Denní kontrola projektu","task":"proactive_review","cadence":"daily","hour":8,"weekday":0,"enabled":True,"project_id":None,"description":"Linda zkontroluje konektory, čekající obsah, staré termíny a stav projektu a upozorní jen na to, co vyžaduje pozornost."},
     {"key":"daily_analytics","label":"Denní synchronizace analytiky","task":"analytics_sync","cadence":"daily","hour":7,"weekday":0,"enabled":True,"project_id":None,"description":"Načte aktuální analytiku z Fresh Core u projektů, kde je WordPress konektor."},
     {"key":"daily_media_cleanup","label":"Průběžný úklid médií","task":"media_maintenance","cadence":"daily","hour":3,"weekday":0,"enabled":True,"project_id":None,"description":"Po malých dávkách optimalizuje starší obrázky a hlídá kapacitu úložiště."},

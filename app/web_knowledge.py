@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import re
+from urllib.parse import urlparse
 from datetime import datetime, timedelta
 from .db import one, rows
 
@@ -167,15 +168,22 @@ def export_pages(first, fetch, consume, max_pages=MAX_EXPORT_PAGES):
             except (TypeError,ValueError):
                 return {"complete":False,"reason":"Počet exportovaných položek se změnil","pages":pages,"items":total,"categories":categories}
         for item in items:
-            if not isinstance(item,dict) or not item.get("url") or not item.get("id"):
+            if not isinstance(item,dict) or not item.get("id") or not isinstance(item.get("url"),str) or not item["url"].startswith(("https://","http://")) or not urlparse(item["url"]).hostname:
                 return {"complete":False,"reason":"Neúplný záznam exportu","pages":pages,"items":total,"categories":categories}
-            key = (str(item.get("type") or item.get("post_type") or ""),str(item["id"]),str(item["url"]))
+            key = (str(item.get("type") or item.get("post_type") or ""),str(item["id"]))
             if key in seen:
                 return {"complete":False,"reason":"Opakovaná položka během exportu","pages":pages,"items":total,"categories":categories}
             seen.add(key)
             total += consume(item)
         pages += 1
         more = payload.get("has_more")
+        declared_pages = payload.get("total_pages",payload.get("pages"))
+        if isinstance(more,bool) and declared_pages is not None:
+            try:
+                if more != (page < int(declared_pages)):
+                    raise ValueError()
+            except (TypeError,ValueError):
+                return {"complete":False,"reason":"Nesouhlasí konec stránkování","pages":pages,"items":total,"categories":categories}
         if not isinstance(more,bool):
             try:
                 n = int(payload.get("total_pages",payload.get("pages")))
