@@ -1,0 +1,7 @@
+# Linda 0.4.8.8 – Fresh Typography / UX 1.1.0
+
+Kanonický zdroj: [Karel Fresh Typography / UX](https://github.com/soufekladislav/Karel/tree/36665edb6574d6c68fad04a50f21cd2bef493e2c/app/static/library/fresh-typography/v1). Tři soubory převzaty beze změn. Barevné tokeny z referenčního Karel app.css; host adaptér přepisuje starší lokální CSS až po ux046. Poppins je načítán jako dosud přes Google Fonts, s fallbackem system-ui. 
+
+Rozsah: identita, typografie, pracovní menu a responzivní formuláře, stávající přihlašovací a feedback obrazovka. Zachované lokální routy, práva, data, kalendář, JS hooky a publikační logika. Profil a odhlášení přes spodní správu, upozornění dostupná i přes menu. Stávající feedback link zůstává funkční; přechod na samostatný plovoucí Fresh Widgets/Feedback v1.1 a Fresh Chat host není součástí tohoto vizuálního kroku. PWA se nezavádí.
+
+Nasazení: běžný upgrade zdrojů, zachovat .env a storage; bez SQL migrace. Ověřit verzi 0.4.8.8 v /healthz a načtení CSS (bez 404). Přejímka v prohlížeči: desktop, 375px mobil, 200% zoom a krátký viewport; dlouhé jméno/projekt, menu + Escape, dostupnost odhlášení, běžný uživatel a superadmin. Ověřit kalendář (drag/drop, detail, scroll), chat, editaci příspěvku, schvalování, konektory, přihlášení a feedback. Žádné skutečné publikování během vizuální přejímky. Automatizovaný test ověřuje render základní šablony a odkazy, nikoli vzhled. Rollback: revert commitu, zachovat produkční data.

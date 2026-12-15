@@ -1,0 +1,8 @@
+/* Fresh Typography / UX v1.1: adaptable menu shell, not a complete host stylesheet. */
+.fresh-ux-sidebar{height:100vh;height:100dvh;min-height:0;max-height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+.fresh-ux-sidebar-work{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+.fresh-ux-sidebar-management{flex:0 0 auto;max-height:55%;overflow-y:auto;overflow-x:hidden}
+.fresh-ux-account-link{display:block;min-width:0;overflow-wrap:anywhere;font-weight:600}
+.fresh-ux-account-link:focus-visible{outline:2px solid #9ec415;outline-offset:2px}
+@media(min-width:761px){.fresh-ux-sidebar{position:sticky;top:0;align-self:start}}
+@media(max-height:460px){.fresh-ux-sidebar-management{max-height:65%}}

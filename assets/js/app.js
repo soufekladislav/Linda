@@ -4,25 +4,28 @@ document.addEventListener('DOMContentLoaded', () => {
   const backdrop = document.querySelector('[data-menu-backdrop]');
   if (btn && sidebar) {
     const isMobileMenu = () => window.matchMedia('(max-width: 900px)').matches;
-    const setMenu = (open) => {
+    const setMenu = (open, moveFocus = false) => {
+      const wasOpen = sidebar.classList.contains('open');
       const shouldOpen = Boolean(open) && isMobileMenu();
       sidebar.classList.toggle('open', shouldOpen);
       document.body.classList.toggle('mobile-menu-open045', shouldOpen);
       btn.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
       btn.setAttribute('aria-label', shouldOpen ? 'Zavřít menu' : 'Otevřít menu');
       if (backdrop) backdrop.setAttribute('aria-hidden', shouldOpen ? 'false' : 'true');
+      if (moveFocus && shouldOpen) sidebar.querySelector('a,select,button')?.focus();
+      if (moveFocus && wasOpen && !shouldOpen) btn.focus();
     };
     btn.setAttribute('aria-expanded', 'false');
     setMenu(false);
     btn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      setMenu(!sidebar.classList.contains('open'));
+      setMenu(!sidebar.classList.contains('open'), true);
     });
-    backdrop?.addEventListener('click', () => setMenu(false));
+    backdrop?.addEventListener('click', () => setMenu(false, true));
     sidebar.querySelectorAll('a').forEach(a => a.addEventListener('click', () => setMenu(false)));
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && sidebar.classList.contains('open')) setMenu(false);
+      if (e.key === 'Escape' && sidebar.classList.contains('open')) setMenu(false, true);
     });
     window.addEventListener('resize', () => {
       if (!isMobileMenu()) setMenu(false);
