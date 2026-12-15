@@ -179,3 +179,36 @@ cython_debug/
 #  refer to https://docs.cursor.com/context/ignore-files
 .cursorignore
 .cursorindexingignore
+
+# Linda production runtime — never commit real project/customer data.
+/storage/
+/tmp/
+/uploads/
+/logs/
+/backups/
+/backup/
+/diagnostics/
+/.htaccess
+/.env.*
+!/.env.example
+*.bak
+*.bak-*
+*.old
+*.orig
+*.swp
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+*.db
+*.db-*
+*.dump
+*.sql
+!/sql-[0-9]*.sql
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.rar
+*.log.*

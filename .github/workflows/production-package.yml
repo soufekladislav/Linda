@@ -1,0 +1,40 @@
+name: Linda production package
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_deploy_package.py
+      - run: python scripts/build_deploy.py
+      - run: git archive --format=zip --output=dist/linda-main-archive.zip HEAD
+      - run: |
+          python - <<'PY'
+          import sys
+          from zipfile import ZipFile
+          sys.path.insert(0,"scripts")
+          from build_deploy import deploy_path
+          from pathlib import Path
+          with ZipFile("dist/linda-main-archive.zip") as archive:
+              names={p for p in archive.namelist() if not p.endswith("/")}
+          with ZipFile(next(Path("dist").glob("linda-production-*.zip"))) as archive:
+              production=set(archive.namelist())
+          assert all(deploy_path(p) for p in names), "Unexpected file in git archive"
+          assert names == production, "Source archive differs from production package"
+          print("Git archive and deployment ZIP contain identical allowed paths.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linda-production
+          path: dist/linda-production-*.zip
+          if-no-files-found: error
+          retention-days: 14
