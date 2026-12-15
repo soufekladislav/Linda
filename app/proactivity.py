@@ -68,7 +68,10 @@ def enqueue_due_planned_tasks() -> dict[str, Any]:
                 continue
             if task == "wordpress_sync":
                 # Stagger projects during the scheduled hour; catch up later.
-                hour = max(0,min(23,int(item.get("hour") or 0)))
+                try:
+                    hour = max(0,min(23,int(item.get("hour") or 0)))
+                except (TypeError,ValueError):
+                    hour = 0
                 if web_enqueued or (now.hour == hour and now.minute < (pid * 17) % 60):
                     continue
             # Skip tasks that would inevitably fail when their prerequisite is absent.

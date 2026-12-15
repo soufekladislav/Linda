@@ -57,7 +57,7 @@ DEFAULT_PLANNED_TASKS: list[dict[str, Any]] = [
     {"key":"daily_analytics","label":"Denní synchronizace analytiky","task":"analytics_sync","cadence":"daily","hour":7,"weekday":0,"enabled":True,"project_id":None,"description":"Načte aktuální analytiku z Fresh Core u projektů, kde je WordPress konektor."},
     {"key":"daily_media_cleanup","label":"Průběžný úklid médií","task":"media_maintenance","cadence":"daily","hour":3,"weekday":0,"enabled":True,"project_id":None,"description":"Po malých dávkách optimalizuje starší obrázky a hlídá kapacitu úložiště."},
     {"key":"weekly_brand_check","label":"Týdenní kontrola Brand Kitu","task":"brand_analyze","cadence":"weekly","hour":6,"weekday":1,"enabled":True,"project_id":None,"description":"Jednou týdně znovu ověří Style DNA a vizuální pravidla projektu."},
-    {"key":"weekly_project_profile","label":"Týdenní obnova AI profilu","task":"project_profile","cadence":"weekly","hour":6,"weekday":2,"enabled":True,"project_id":None,"description":"Aktualizuje obchodní a obsahový profil projektu podle aktuálních znalostí webu."},
+    {"key":"weekly_project_profile","label":"Týdenní obnova AI profilu","task":"project_profile","cadence":"weekly","hour":6,"weekday":2,"enabled":False,"project_id":None,"description":"Aktualizuje obchodní a obsahový profil projektu podle aktuálních znalostí webu."},
 ]
 DEFAULT_FORMATS: list[dict[str, Any]] = [
     {"key": "single_post", "label": "Post", "platforms": ["facebook", "instagram", "linkedin", "x"], "asset": "image_optional", "enabled": True},

@@ -1242,9 +1242,12 @@ def _sync_wp_item(pid: int, item: dict[str, Any], signature: list[Any]) -> int:
     title = str(item.get("title") or "")
     excerpt = str(item.get("excerpt") or "")
     content = str(item.get("content") or "")
+    # Price, stock and counters are refreshed on every import; they do not
+    # by themselves justify regenerating a business profile with AI.
+    profile_meta = {key:meta[key] for key in ("categories","tags","taxonomies")}
     signature.append([
-        item.get("id"), url, item.get("modified"), source_type,
-        hashlib.sha256((title + "|" + excerpt + "|" + content + "|" + json.dumps(meta,sort_keys=True,ensure_ascii=False,default=str)).encode()).hexdigest(),
+        item.get("id"), url, source_type,
+        hashlib.sha256((title + "|" + excerpt + "|" + content + "|" + json.dumps(profile_meta,sort_keys=True,ensure_ascii=False,default=str)).encode()).hexdigest(),
     ])
     enrichment_present = any(key in item for key in ("featured_image","local_views","seo","commerce","taxonomies","categories","tags"))
     with db() as conn:
@@ -1303,9 +1306,12 @@ def worker_wordpress_sync(job: dict[str, Any]) -> dict[str, Any]:
             try:
                 return _sync_project_web(job, connector, owner)
             except Exception:
-                current = source_overview(pid)
-                if current["state"] not in ("partial", "complete"):
-                    _record_web_sync(pid,"failed","Načtení se nepodařilo dokončit.")
+                try:
+                    current = source_overview(pid)
+                    if current["state"] not in ("partial", "complete"):
+                        _record_web_sync(pid,"failed","Načtení se nepodařilo dokončit.")
+                except Exception:
+                    pass
                 raise
         finally:
             lock_conn.execute(text("SELECT RELEASE_LOCK(:name)"),{"name":lock_name})
@@ -1326,6 +1332,8 @@ def _sync_project_web(job: dict[str, Any], connector: dict[str, Any], owner: int
         if source_type:
             normalized.setdefault("type",source_type)
         if str(normalized.get("status") or "publish") not in ("publish","published"):
+            return 0
+        if str(normalized.get("type") or normalized.get("post_type") or "page") not in ("page","post","product"):
             return 0
         return _sync_wp_item(pid,normalized,signature)
     if export.ok:
