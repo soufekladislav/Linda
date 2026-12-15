@@ -20,6 +20,14 @@
     q('[name="message"]')?.focus();
   }));
 
+  q('[data-knowledge-review]')?.addEventListener('click', () => {
+    const input=q('[data-linda-chat-form] textarea[name="message"]');
+    if(!input)return;
+    if(!input.value.trim()) input.value='Zhodnoť načtený obsah našeho webu a dosavadní komunikaci. Ukaž konkrétní existující články nebo nabídky s odkazy, které můžeme lépe využít, co případně doplnit a jaký další krok navrhuješ. Rozliš fakta, odhady a chybějící údaje.';
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+    input.focus();
+  });
+
   const chat = q('[data-chat-thread]');
   if (chat) chat.scrollTop = chat.scrollHeight;
 
