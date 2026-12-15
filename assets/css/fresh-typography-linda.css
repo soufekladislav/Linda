@@ -146,3 +146,14 @@ body.workspace-page042,body:has(.feedback-workspace){background:var(--fc-ui-pape
 .app042 .feedback-workspace article{border:1px solid #dde2da;background:#fff;padding:14px;border-radius:12px;margin:12px 0}
 .app042 .feedback-note{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:900px){.app042 .content042{padding:18px 14px 90px!important}.app042 .admin-shell042{grid-template-columns:minmax(0,1fr)}.app042 .admin-tabs042{position:static;display:flex;flex-wrap:wrap}.app042 .card{padding:16px!important}}
+
+/* Mobile control font size must win over the historical form-level rules. */
+@media(max-width:900px){
+  html body .app042 .content042 input:not([type=checkbox]):not([type=radio]):not([type=hidden]),
+  html body .app042 .content042 textarea,
+  html body .app042 .content042 select,
+  html body .app042 .fresh-secret-input>input,
+  html body .auth-card042 input:not([type=hidden]),
+  html body .auth-card042 textarea,
+  html body .auth-card042 select{font-size:16px!important}
+}

@@ -52,5 +52,7 @@ with sync_playwright() as p:
     assert page.locator("[data-menu-toggle]").get_attribute("aria-expanded")=="true"
     page.keyboard.press("Escape")
     assert page.locator("[data-menu-toggle]").get_attribute("aria-expanded")=="false"
-    assert style('input[name="key"]',"fontSize")=="16px"
+    assert page.evaluate("matchMedia('(max-width:900px)').matches"), page.evaluate("innerWidth")
+    page.wait_for_function("""getComputedStyle(document.querySelector('input[name="key"]')).fontSize === '16px'""", timeout=5000)
+    assert style('input[name="key"]',"fontSize")=="16px", style('input[name="key"]',"fontSize")
     browser.close()
