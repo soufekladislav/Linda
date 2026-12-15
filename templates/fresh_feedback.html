@@ -1,19 +1,11 @@
-<!doctype html>
-<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Zpětná vazba</title>
-<link rel="stylesheet" href="/assets/fresh-feedback.css"><link rel="stylesheet" href="/assets/fresh-feedback-page.css">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/library/fresh-typography/v1/typography.css?v=1.1.0"><link rel="stylesheet" href="/assets/css/fresh-typography-linda.css?v=0.4.8.8">
-<script defer src="/assets/fresh-feedback.js"></script></head>
-<body><main class="feedback-workspace"><a href="{{ feedback_back }}">← Zpět do aplikace</a><h1>Zpětná vazba</h1>
-<p>Podněty spravuje Karel. Zde je pouze náhled {% if feedback_admin %}podnětů této aplikace{% else %}tvých podnětů{% endif %}.</p>
-<div class="fresh-feedback" data-fresh-feedback data-csrf="{{ feedback_csrf }}">
-<button type="button" class="feedback-button" data-feedback-open>+ Zpětná vazba</button>
-<dialog><form action="{{ feedback_path }}/submit" method="post"><div class="fresh-feedback-title"><strong>Zpětná vazba</strong><button type="button" data-feedback-close aria-label="Zavřít">×</button></div>
-<label>Typ<select name="category"><option value="bug">Chyba</option><option value="idea">Nápad / zlepšení</option><option value="other">Ostatní</option></select></label>
-<label>Poznámka<textarea name="message" minlength="5" maxlength="3000" required></textarea></label>
-<button type="submit" class="feedback-button">Odeslat</button><p role="status" aria-live="polite"></p></form></dialog></div>
-<p><a href="{{ feedback_path }}">Obnovit seznam</a></p>
-{% if unavailable %}<p role="alert">Karel je nedostupný. Aktuální seznam nelze ověřit.</p>{% else %}
-{% for row in rows %}<article><strong>{{ {'bug':'Chyba','idea':'Nápad','other':'Ostatní'}.get(row.category,row.category) }} · {{ 'Nové' if row.status=='new' else 'Vyřešeno' if row.status=='resolved' else row.status }}</strong><p class="feedback-meta">{{ row.display_name or row.user_id }} · {{ row.created_at }}</p><p class="feedback-note">{{ row.message }}</p></article>{% else %}<p>Zatím žádné podněty.</p>{% endfor %}
-{% if has_more %}<a href="{{ feedback_path }}?after_id={{ next_after_id }}">Další záznamy</a>{% endif %}{% endif %}
-</main></body></html>
+{% extends "base.html" %}
+{% block content %}
+<section class="feedback-workspace card">
+  <a class="btn secondary small" href="?page=admin">Zpět do Superadminu</a>
+  <h2>Zpětná vazba Lindy</h2><p>Podněty jsou spravovány centrálně v Karlovi. Zde je pouze náhled této aplikace.</p>
+  <button type="button" data-fw-feedback-open>+ Zpětná vazba</button>
+  {% if unavailable %}<p role="alert">Karel je nedostupný. Aktuální seznam nelze ověřit.</p>{% else %}
+  {% for row in rows %}<article><strong>{{ {'bug':'Chyba','idea':'Nápad','other':'Ostatní'}.get(row.category,row.category) }} · {{ 'Nové' if row.status=='new' else 'Vyřešeno' if row.status=='resolved' else row.status }}</strong><p class="feedback-meta">{{ row.display_name or row.user_id }} · {{ row.created_at }}</p><p class="feedback-note">{{ row.message }}</p></article>{% else %}<p>Zatím žádné podněty.</p>{% endfor %}
+  {% if has_more %}<a class="btn secondary" href="/feedback?after_id={{ next_after_id }}">Další záznamy</a>{% endif %}{% endif %}
+</section>
+{% endblock %}
