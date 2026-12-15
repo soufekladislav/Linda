@@ -1,2 +1,17 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Code-only archive. Keep development sources available in Git itself.
+/.github export-ignore
+/docs export-ignore
+/tests export-ignore
+/integration export-ignore
+/.env.example export-ignore
+/.htaccess.example export-ignore
+/.gitignore export-ignore
+/.gitattributes export-ignore
+/FRESH-ARCHITECTURE.md export-ignore
+/README.md export-ignore
+/sql-*.sql export-ignore
+/passenger_wsgi.fastapi.py export-ignore
+/scripts/build_deploy.py export-ignore
