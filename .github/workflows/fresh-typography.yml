@@ -14,7 +14,10 @@ jobs:
       - run: pip install Jinja2==3.1.6
       - run: python -m unittest discover -s tests -p test_fresh_typography.py
       - run: python -m unittest discover -s tests -p test_content_search.py
-      - run: python -m py_compile app/main.py app/content_search.py
+      - run: python -m unittest discover -s tests -p test_web_knowledge.py
+      - run: python -m unittest discover -s tests -p test_web_guide.py
+      - run: python -m py_compile app/main.py app/content_search.py app/web_knowledge.py app/workers.py app/proactivity.py app/workflows.py
+      - run: node --check assets/js/ux042.js
       - run: node --check assets/js/app.js
       - run: node --check assets/library/fresh-widgets/v1/widgets.js
       - run: pip install playwright

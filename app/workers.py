@@ -17,6 +17,8 @@ from .db import db, one, rows
 from .config import settings
 from .engine import as_json_list, as_json_object, engine_client
 from .fresh_core import from_connector
+from . import fresh_key
+from .web_knowledge import catalogue_context, overview_context, communication_history, export_pages, source_overview
 from .media_tools import optimize_image_bytes, optimize_video_path, resolve_upload_path, validate_image_bytes, thumbnail_path, file_mime, UPLOAD_ROOT, VIDEO_EXTS, require_pillow
 from .repositories import log_ai_event, queue_job
 from .workflows import workflow_by_key, conversion_workflows, post_formats
@@ -208,71 +210,12 @@ def _project(project_id: int) -> dict[str, Any]:
     return item
 
 
-def _knowledge(project_id: int, limit: int = 90) -> str:
-    items = rows(
-        "SELECT source_type,title,url,summary,content_body,meta_json FROM project_knowledge "
-        "WHERE project_id=:pid AND status='active' ORDER BY traffic DESC,modified_at DESC,id DESC LIMIT :limit",
-        {"pid": project_id, "limit": limit},
-    )
-    out: list[str] = []
-    for item in items:
-        body = str(item.get("content_body") or item.get("summary") or "")
-        if len(body) > 5000:
-            body = body[:5000]
-        commerce = ""
-        if str(item.get("source_type") or "") == "product" and item.get("meta_json"):
-            try:
-                meta = json.loads(str(item.get("meta_json") or "{}"))
-                c = meta.get("commerce") if isinstance(meta, dict) else {}
-                if isinstance(c, dict) and c:
-                    commerce = (
-                        f"\nProdukt: cena={c.get('price') or ''} {c.get('currency') or ''}; "
-                        f"běžná={c.get('regular_price') or ''}; akce={c.get('sale_price') or ''}; "
-                        f"sklad={c.get('stock_status') or ''}; featured={bool(c.get('featured'))}"
-                    )
-            except Exception:
-                commerce = ""
-        out.append(
-            f"[{item.get('source_type')}] {item.get('title') or ''}\nURL: {item.get('url') or ''}{commerce}\n{body}"
-        )
-    return "\n\n".join(out)
+def _knowledge(project_id: int, limit: int = 90, query: str = "") -> str:
+    return catalogue_context(project_id, query, min(limit, 24))
 
 
 def _knowledge_for_chat(project_id: int, message: str, limit: int = 12) -> str:
-    """Small relevance-first knowledge slice for interactive chat.
-
-    Chat must stay responsive and inexpensive even on large websites; campaign/article
-    workers can still use the wider `_knowledge` context.
-    """
-    items = rows(
-        "SELECT source_type,title,url,summary,content_body,meta_json,traffic FROM project_knowledge "
-        "WHERE project_id=:pid AND status='active' ORDER BY traffic DESC,modified_at DESC,id DESC LIMIT 80",
-        {"pid": project_id},
-    )
-    query_terms = {x for x in re.findall(r"[a-zá-ž0-9]{4,}", str(message or "").lower()) if x not in {"který","která","které","jsem","jsme","chci","potřebuji","linda","lindo","tento","tahle","máme","udělat"}}
-    ranked = []
-    for idx, item in enumerate(items):
-        hay = (str(item.get("title") or "") + " " + str(item.get("summary") or "") + " " + str(item.get("content_body") or "")[:2500]).lower()
-        score = sum(5 if term in str(item.get("title") or "").lower() else 1 for term in query_terms if term in hay)
-        score += min(3, int(item.get("traffic") or 0) // 100)
-        ranked.append((score, -idx, item))
-    ranked.sort(reverse=True, key=lambda x: (x[0], x[1]))
-    chosen = [x[2] for x in ranked[:max(4, min(limit, 16))]]
-    out=[]
-    for item in chosen:
-        body = str(item.get("summary") or item.get("content_body") or "")
-        if len(body) > 1400:
-            body = body[:1400] + "…"
-        commerce = ""
-        if str(item.get("source_type") or "") == "product" and item.get("meta_json"):
-            try:
-                meta=json.loads(str(item.get("meta_json") or "{}")); c=meta.get("commerce") if isinstance(meta,dict) else {}
-                if isinstance(c,dict) and c:
-                    commerce=f"\nProdukt: cena={c.get('price') or ''} {c.get('currency') or ''}; sklad={c.get('stock_status') or ''}"
-            except Exception:
-                pass
-        out.append(f"[{item.get('source_type')}] {item.get('title') or ''}\nURL: {item.get('url') or ''}{commerce}\n{body}")
-    return "\n\n".join(out)
+    return catalogue_context(project_id, message, limit)
 
 
 def _html_word_count(value: str) -> int:
@@ -416,15 +359,7 @@ def _engine_image_payload(value: Any) -> dict[str, str]:
 
 
 def _history(project_id: int, limit: int = 40) -> str:
-    items = rows(
-        "SELECT platform,title,body,status,scheduled_at,published_at,destination_url FROM posts "
-        "WHERE project_id=:pid ORDER BY id DESC LIMIT :limit",
-        {"pid": project_id, "limit": limit},
-    )
-    return "\n".join(
-        f"{x.get('platform')} | {x.get('title')} | {str(x.get('body') or '')[:500]} | {x.get('destination_url') or ''}"
-        for x in items
-    )
+    return communication_history(project_id, limit)
 
 
 def _brand(project: dict[str, Any]) -> str:
@@ -721,6 +656,8 @@ def _engine_or_raise(**kwargs: Any):
 def worker_project_profile(job: dict[str, Any]) -> dict[str, Any]:
     pid = int(job["project_id"])
     project = _project(pid)
+    if not source_overview(pid)["total"]:
+        raise RuntimeError("Znalostní báze je prázdná. Nejdřív synchronizuj WordPress.")
     knowledge = _knowledge(pid)
     if not knowledge:
         raise RuntimeError("Znalostní báze je prázdná. Nejdřív synchronizuj WordPress.")
@@ -731,7 +668,7 @@ def worker_project_profile(job: dict[str, Any]) -> dict[str, Any]:
         f"Projekt: {project.get('name')}\nWeb: {project.get('website_url')}\n"
         f"Současná nabídka: {project.get('main_offer') or ''}\n"
         f"Současná cílovka: {project.get('target_audience') or ''}\n\n"
-        f"NAČTENÁ DATA WEBU:\n{knowledge}"
+        f"AKTUÁLNOST A ROZSAH ZDROJŮ:\n{overview_context(pid)}\n\nNAČTENÁ DATA WEBU:\n{knowledge}"
     )
     res = _engine_or_raise(
         project_id=pid,
@@ -811,7 +748,10 @@ def _chat_prompt(uid: int, pid: int, project: dict[str, Any], message: str, work
         f"STAV KONEKTORŮ (bez tajných klíčů):\n{_connector_status_context(uid,pid)}\n\n"
         f"DOSTUPNÉ FORMÁTY:\n{_post_formats_context()}\n\n"
         f"UŽIVATELSKÁ MÉDIA (můžeš doporučit jejich asset_id):\n{_user_media_context(pid)}\n\n"
+        "Před doporučením rozliš známá fakta, hypotézy a chybějící údaje. Z neúplného nebo omezeného výběru nevyvozuj, že něco na webu určitě chybí. Cituj konkrétní zdrojovou URL. Navrhni nejprve využití existujícího obsahu, případnou aktualizaci nebo doplnění a jediný praktický další krok. Neříkej, že proběhla synchronizace nebo publikace, pokud to zdroj nepotvrzuje.\n\n"
+        f"AKTUÁLNOST A ROZSAH ZDROJŮ:\n{overview_context(pid)}\n\n"
         f"WEBOVÉ ZNALOSTI (relevantní výběr):\n{_knowledge_for_chat(pid,message,12)}\n\n"
+        f"HISTORIE A PLÁN (výběr):\n{_history(pid,12)}\n\n"
         f"POSLEDNÍ DIALOG:\n{conversation}\n\nNOVÁ ZPRÁVA UŽIVATELE:\n{message}"
     )
 
@@ -827,7 +767,10 @@ def _chat_action_suggestions(uid: int, pid: int, message: str, reply: str) -> li
     if any(k in hay for k in ("přeplán", "staré příspěvky", "starších", "nepublikovan")):
         out.append({"label":"Přeplánovat starší obsah","action":"reschedule_overdue"})
     if any(k in hay for k in ("synchron", "načíst web", "znalost", "webové zdroje")):
-        out.append({"label":"Synchronizovat web","action":"sync_web"})
+        if fresh_key.can_edit_local_project(uid,pid):
+            out.append({"label":"Aktualizovat znalosti webu","action":"sync_web"})
+        else:
+            out.append({"label":"Zobrazit znalosti webu","href":f"?page=knowledge&project_id={pid}"})
     if any(k in hay for k in ("ai profil", "profil projektu", "obnov profil")):
         out.append({"label":"Obnovit AI profil","action":"refresh_profile"})
     if any(k in hay for k in ("brand", "style dna")):
@@ -979,7 +922,7 @@ def worker_ai_activity(job: dict[str, Any]) -> dict[str, Any]:
         "Pokud vytváříš článek, musí jeho interní odkazy podporovat obchodní cestu. Nevymýšlej URL.\n\n"
         f"PROFIL PROJEKTU:\n{_profile(project)}\n\nBRAND:\n{_brand(project)}\n\n"
         f"KONVERZNÍ CESTA:\n{_workflow_context(workflow_key)}\n\n"
-        f"REŽIM: {mode}\nZADÁNÍ: {brief}\n\nZNALOSTI WEBU / PRODUKTY / ČLÁNKY:\n{_knowledge(pid,75)}\n\n"
+        f"REŽIM: {mode}\nZADÁNÍ: {brief}\n\nZNALOSTI WEBU / PRODUKTY / ČLÁNKY:\n{overview_context(pid)}\n{_knowledge(pid,24,brief)}\n\n"
         f"HISTORIE:\n{_history(pid)}\n\nPŘIPOJENÉ SÍTĚ: {', '.join(platforms)}\n\nDOSTUPNÉ FORMÁTY:\n{_post_formats_context()}\n\n"
         f"UŽIVATELSKÁ MÉDIA: {_user_media_context(pid)}\nPokud chceš použít nahrané video/fotku, vrať u postu media_asset_id."
     )
@@ -1299,11 +1242,14 @@ def _sync_wp_item(pid: int, item: dict[str, Any], signature: list[Any]) -> int:
     title = str(item.get("title") or "")
     excerpt = str(item.get("excerpt") or "")
     content = str(item.get("content") or "")
+    # Price, stock and counters are refreshed on every import; they do not
+    # by themselves justify regenerating a business profile with AI.
+    profile_meta = {key:meta[key] for key in ("categories","tags","taxonomies")}
     signature.append([
-        item.get("id"), url, item.get("modified"),
-        hashlib.sha256((title + "|" + excerpt + "|" + content).encode()).hexdigest(),
+        item.get("id"), url, source_type,
+        hashlib.sha256((title + "|" + excerpt + "|" + content + "|" + json.dumps(profile_meta,sort_keys=True,ensure_ascii=False,default=str)).encode()).hexdigest(),
     ])
-    enrichment_present = "featured_image" in item or "local_views" in item or "seo" in item
+    enrichment_present = any(key in item for key in ("featured_image","local_views","seo","commerce","taxonomies","categories","tags"))
     with db() as conn:
         conn.execute(
             text(
@@ -1313,8 +1259,8 @@ def _sync_wp_item(pid: int, item: dict[str, Any], signature: list[Any]) -> int:
                 "ON DUPLICATE KEY UPDATE source_type=VALUES(source_type),title=VALUES(title),summary=VALUES(summary),"
                 "remote_id=VALUES(remote_id),content_body=VALUES(content_body),"
                 "meta_json=IF(:enriched=1,VALUES(meta_json),meta_json),"
-                "featured_image_url=IF(:enriched=1,VALUES(featured_image_url),featured_image_url),"
-                "modified_at=VALUES(modified_at),traffic=IF(:enriched=1,GREATEST(traffic,VALUES(traffic)),traffic),"
+                "featured_image_url=IF(:has_featured=1,VALUES(featured_image_url),featured_image_url),"
+                "modified_at=VALUES(modified_at),traffic=IF(:has_traffic=1,GREATEST(traffic,VALUES(traffic)),traffic),"
                 "status='active',last_seen_at=NOW()"
             ),
             {
@@ -1326,130 +1272,113 @@ def _sync_wp_item(pid: int, item: dict[str, Any], signature: list[Any]) -> int:
                 "modified": _mysql_datetime(item.get("modified")),
                 "traffic": max(0, int(item.get("local_views") or 0)),
                 "enriched": 1 if enrichment_present else 0,
+                "has_featured": 1 if "featured_image" in item else 0,
+                "has_traffic": 1 if "local_views" in item else 0,
             },
         )
     return 1
 
 
+def _record_web_sync(pid: int, state: str, reason: str = "", **extra) -> None:
+    report = {"state": state, "reason": reason, "at": datetime.now().isoformat(timespec="seconds"), **extra}
+    with db() as conn:
+        conn.execute(text("INSERT INTO app_meta(meta_key,meta_value) VALUES(:key,:value) ON DUPLICATE KEY UPDATE meta_value=VALUES(meta_value),updated_at=NOW()"),
+                     {"key": f"linda_web_sync:{pid}", "value": json.dumps(report,ensure_ascii=False,default=str)})
+
+
 def worker_wordpress_sync(job: dict[str, Any]) -> dict[str, Any]:
     uid, pid = int(job["user_id"]), int(job["project_id"])
-    connector = one(
-        "SELECT * FROM social_connectors WHERE user_id=:uid AND project_id=:pid AND provider='wordpress' ORDER BY id DESC LIMIT 1",
-        {"uid": uid, "pid": pid},
-    )
+    if not fresh_key.can_edit_local_project(uid, pid):
+        raise RuntimeError("Nemáš oprávnění aktualizovat znalosti tohoto projektu.")
+    # Shared projects have one authoritative website and owner connection.
+    owner = int(_project(pid)["user_id"])
+    connector = one("SELECT * FROM social_connectors WHERE user_id=:uid AND project_id=:pid AND provider='wordpress' ORDER BY id DESC LIMIT 1",
+                    {"uid":owner,"pid":pid})
     if not connector:
-        raise RuntimeError("Pro projekt není uložen WordPress / Fresh Core konektor.")
+        raise RuntimeError("Pro projekt není uložen WordPress / Fresh Core konektor vlastníka.")
+    lock_name = f"linda:web_sync:{pid}"
+    with db() as lock_conn:
+        acquired = int(lock_conn.execute(text("SELECT GET_LOCK(:name,0)"),{"name":lock_name}).scalar() or 0)
+        if acquired != 1:
+            return {"message":"Web už načítá jiná úloha. Tento běh nic nepřepsal.","busy":True}
+        try:
+            _record_web_sync(pid,"running")
+            try:
+                return _sync_project_web(job, connector, owner)
+            except Exception:
+                try:
+                    current = source_overview(pid)
+                    if current["state"] not in ("partial", "complete"):
+                        _record_web_sync(pid,"failed","Načtení se nepodařilo dokončit.")
+                except Exception:
+                    pass
+                raise
+        finally:
+            lock_conn.execute(text("SELECT RELEASE_LOCK(:name)"),{"name":lock_name})
+
+
+def _sync_project_web(job: dict[str, Any], connector: dict[str, Any], owner: int) -> dict[str, Any]:
+    pid = int(job["project_id"])
     client = from_connector(connector)
     ping = client.ping()
     if not ping.ok:
-        raise RuntimeError(f"Fresh Core ping selhal: HTTP {ping.status_code} {ping.error}")
-
+        raise RuntimeError(f"Fresh Core ping selhal: HTTP {ping.status_code}")
     signature: list[Any] = []
-    total = 0
-    pages = 0
-    categories: list[Any] = []
-    sync_started = datetime.now()
-
-    # Fresh Core 0.5+ preferred path: one mixed endpoint contains exactly the
-    # featured-image/SEO/view metadata Linda 3.8 used. 0.4.6 returns 404 here,
-    # in which case the current generic /content API is used without breaking rollout.
-    export = client.content_export(page=1, per_page=100)
+    sync_started = (one("SELECT NOW() started") or {})["started"]
+    export = client.content_export(page=1,per_page=100)
+    mode = "0.5_export"
+    def consume(item, source_type=None):
+        normalized = dict(item)
+        if source_type:
+            normalized.setdefault("type",source_type)
+        if str(normalized.get("status") or "publish") not in ("publish","published"):
+            return 0
+        if str(normalized.get("type") or normalized.get("post_type") or "page") not in ("page","post","product"):
+            return 0
+        return _sync_wp_item(pid,normalized,signature)
     if export.ok:
-        page = 1
-        response = export
-        while page <= 50:
-            data = response.data if isinstance(response.data, dict) else {}
-            payload = data.get("data") if isinstance(data.get("data"), dict) else data
-            items = payload.get("items") if isinstance(payload, dict) else []
-            if not isinstance(items, list):
-                items = []
-            if not categories and isinstance(payload.get("categories"), list):
-                categories = payload.get("categories") or []
-            for item in items:
-                if isinstance(item, dict):
-                    total += _sync_wp_item(pid, item, signature)
-            pages += 1
-            if not bool(payload.get("has_more")) or not items:
+        result = export_pages(export,lambda page:client.content_export(page=page,per_page=100),consume)
+    elif export.status_code in (400,404):
+        mode = "0.4.6_fallback"
+        categories = []
+        cats = client.terms("category")
+        if cats.ok and isinstance(cats.data,dict):
+            categories = cats.data.get("items") or cats.data.get("data") or []
+        elif cats.ok and isinstance(cats.data,list):
+            categories = cats.data
+        result = {"complete":True,"reason":"","items":0,"pages":0,"categories":categories}
+        for source_type in ("page","post","product"):
+            def fetch(page, st=source_type):
+                return client.content(st,page=page,per_page=100,include_content=True,status="publish")
+            part = export_pages(fetch(1),fetch,lambda item,st=source_type:consume(item,st))
+            result["items"] += part["items"]
+            result["pages"] += part["pages"]
+            if not part["complete"]:
+                result["complete"] = False
+                result["reason"] = f"{source_type}: {part['reason']}"
                 break
-            page += 1
-            response = client.content_export(page=page, per_page=100)
-            if not response.ok:
-                raise RuntimeError(f"Fresh Core content/export: HTTP {response.status_code} {response.error}")
-    elif export.status_code in {400, 404}:
-        # Fresh Core 0.4.6 compatibility during staged rollout.
-        cat_res = client.terms("category")
-        if cat_res.ok and isinstance(cat_res.data, dict):
-            categories = cat_res.data.get("items") or cat_res.data.get("data") or []
-        elif cat_res.ok and isinstance(cat_res.data, list):
-            categories = cat_res.data
-
-        for post_type in ("page", "post", "product"):
-            page = 1
-            while page <= 50:
-                res = client.content(post_type, page=page, per_page=100, include_content=True, status="publish")
-                if not res.ok:
-                    if post_type == "product" and res.status_code in {400, 404}:
-                        break
-                    raise RuntimeError(f"Fresh Core content/{post_type}: HTTP {res.status_code} {res.error}")
-                data = res.data if isinstance(res.data, dict) else {}
-                payload = data.get("data") if isinstance(data.get("data"), dict) else data
-                items = payload.get("items") if isinstance(payload, dict) else []
-                if not isinstance(items, list):
-                    items = []
-                for item in items:
-                    if isinstance(item, dict):
-                        normalized = dict(item)
-                        normalized.setdefault("type", post_type)
-                        total += _sync_wp_item(pid, normalized, signature)
-                pages += 1
-                total_pages = int(payload.get("pages") or payload.get("total_pages") or 0) if isinstance(payload, dict) else 0
-                has_more = bool(payload.get("has_more")) if isinstance(payload, dict) and "has_more" in payload else bool(items and (not total_pages or page < total_pages))
-                if not items or not has_more:
-                    break
-                page += 1
     else:
-        raise RuntimeError(f"Fresh Core content/export: HTTP {export.status_code} {export.error}")
-
-    # Preserve Linda 3.8 behavior: content removed/unpublished in WP becomes inactive,
-    # historical rows are not deleted.
+        raise RuntimeError(f"Fresh Core content/export: HTTP {export.status_code}")
+    total, pages = result["items"], result["pages"]
+    if not result["complete"]:
+        _record_web_sync(pid,"partial",result["reason"],items=total,pages=pages,mode=mode)
+        return {"message": f"Web načten jen částečně: {total} položek. {result['reason']}. Původní znalosti zachovány; úplnost nepotvrzena.",
+                "items":total,"pages":pages,"complete":False,"reason":result["reason"],"fresh_core_mode":mode}
+    signature.sort(key=lambda x:str(x))
+    fingerprint = hashlib.sha256(json.dumps(signature,ensure_ascii=False,default=str).encode()).hexdigest()
+    changed = fingerprint != str(connector.get("sync_fingerprint") or "")
     with db() as conn:
-        conn.execute(
-            text(
-                "UPDATE project_knowledge SET status='inactive' WHERE project_id=:pid "
-                "AND source_type IN ('post','page','product') AND (last_seen_at IS NULL OR last_seen_at<:started)"
-            ),
-            {"pid": pid, "started": sync_started},
-        )
-
-    signature.sort(key=lambda x: str(x))
-    fingerprint = hashlib.sha256(json.dumps(signature, ensure_ascii=False, default=str).encode()).hexdigest()
-    old_fingerprint = str(connector.get("sync_fingerprint") or "")
-    changed = not old_fingerprint or old_fingerprint != fingerprint
-    with db() as conn:
-        conn.execute(text("UPDATE projects SET knowledge_synced_at=NOW() WHERE id=:pid"), {"pid": pid})
-        conn.execute(
-            text(
-                "UPDATE social_connectors SET status='connected',last_sync_at=NOW(),sync_fingerprint=:fp,"
-                "categories_json=:cats,last_content_change_at=IF(:changed=1,NOW(),last_content_change_at) WHERE id=:id"
-            ),
-            {
-                "fp": fingerprint, "cats": json.dumps(categories, ensure_ascii=False),
-                "changed": 1 if changed else 0, "id": int(connector["id"]),
-            },
-        )
-    if changed:
-        queue_job(
-            uid, pid, "project_profile", "Linda aktualizuje profil firmy po změně webu",
-            {"source": "fresh_core_change"}, worker_group="text", priority=80,
-            parent_job_id=int(job["id"]), dedupe_key=f"project_profile:{pid}",
-        )
-    return {
-        "message": f"Fresh Core synchronizace: načteno {total} položek v {pages} dávkách. "
-                   + ("Web se změnil; profil se přepočítá." if changed else "Web se nezměnil; AI kredit se nespotřebuje."),
-        "items": total, "pages": pages, "changed": changed, "fingerprint": fingerprint,
-        "fresh_core_mode": "0.5_export" if export.ok else "0.4.6_fallback",
-    }
-
+        conn.execute(text("UPDATE project_knowledge SET status='inactive' WHERE project_id=:pid AND source_type IN ('post','page','product') AND (last_seen_at IS NULL OR last_seen_at<:started)"),
+                     {"pid":pid,"started":sync_started})
+        conn.execute(text("UPDATE projects SET knowledge_synced_at=NOW() WHERE id=:pid"),{"pid":pid})
+        conn.execute(text("UPDATE social_connectors SET status='connected',last_sync_at=NOW(),sync_fingerprint=:fp,categories_json=:cats,last_content_change_at=IF(:changed=1,NOW(),last_content_change_at) WHERE id=:id AND project_id=:pid AND user_id=:uid"),
+                     {"fp":fingerprint,"cats":json.dumps(result["categories"],ensure_ascii=False),"changed":int(changed),"id":int(connector["id"]),"pid":pid,"uid":owner})
+    _record_web_sync(pid,"complete",items=total,pages=pages,mode=mode)
+    if changed and total:
+        queue_job(owner,pid,"project_profile","Linda aktualizuje profil firmy po změně webu",{"source":"fresh_core_change"},
+                  worker_group="text",priority=80,parent_job_id=int(job["id"]),dedupe_key=f"project_profile:{pid}")
+    return {"message":f"Web načten úplně: {total} položek v {pages} dávkách. " + ("Web se změnil; profil se aktualizuje." if changed and total else "Bez dalšího AI požadavku."),
+            "items":total,"pages":pages,"complete":True,"changed":changed,"fingerprint":fingerprint,"fresh_core_mode":mode}
 
 
 def worker_media_maintenance(job: dict[str, Any]) -> dict[str, Any]:
@@ -1612,7 +1541,7 @@ def worker_proactive_review(job: dict[str, Any]) -> dict[str, Any]:
         if not connectors:
             issues.append("Nejsou připojené žádné publikační kanály.")
         else:
-            bad=[str(c.get("provider") or "konektor") for c in connectors if str(c.get("status") or "") not in {"active","connected"} or str(c.get("last_test_status") or "") in {"error","failed"}]
+            bad=[str(c.get("provider") or "konektor") for c in connectors if str(c.get("status") or "") not in {"active","connected","configured"} or str(c.get("last_test_status") or "") in {"error","failed"}]
             if bad: issues.append("Zkontroluj konektory: "+", ".join(sorted(set(bad))))
         overdue = one("SELECT COUNT(*) c FROM posts WHERE project_id=:pid AND published_at IS NULL AND scheduled_at<NOW() AND status IN ('scheduled','ready','draft')", {"pid":pid})
         if overdue and int(overdue.get("c") or 0): issues.append(f"{int(overdue.get('c') or 0)} příspěvků je po termínu.")

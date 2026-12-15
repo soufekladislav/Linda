@@ -52,6 +52,7 @@ def enqueue_due_planned_tasks() -> dict[str, Any]:
     now = datetime.now()
     enqueued: list[dict[str, Any]] = []
     projects = rows("SELECT id,user_id,name FROM projects ORDER BY id")
+    web_enqueued = False
     for item in planned_tasks():
         task = str(item.get("task") or "").strip()
         if not task:
@@ -65,11 +66,23 @@ def enqueue_due_planned_tasks() -> dict[str, Any]:
             key = f"linda_schedule_last:{item.get('key')}:{pid}"
             if not _due(item, now, _meta_get(key)):
                 continue
+            if task == "wordpress_sync":
+                # Stagger projects during the scheduled hour; catch up later.
+                try:
+                    hour = max(0,min(23,int(item.get("hour") or 0)))
+                except (TypeError,ValueError):
+                    hour = 0
+                if web_enqueued or (now.hour == hour and now.minute < (pid * 17) % 60):
+                    continue
             # Skip tasks that would inevitably fail when their prerequisite is absent.
             if task in {"analytics_sync", "wordpress_sync"}:
-                wp = one("SELECT id FROM social_connectors WHERE project_id=:pid AND user_id=:uid AND provider='wordpress' AND status='active' LIMIT 1", {"pid":pid,"uid":uid})
-                if not wp:
-                    _meta_set(key, now.isoformat(timespec="seconds")); continue
+                wp = one("SELECT id,status FROM social_connectors WHERE project_id=:pid AND user_id=:uid AND provider='wordpress' ORDER BY id DESC LIMIT 1", {"pid":pid,"uid":uid})
+                if not wp or wp.get("status") not in {"connected","configured","active"}:
+                    continue
+                if task == "wordpress_sync":
+                    active = one("SELECT id FROM task_queue WHERE project_id=:pid AND type='wordpress_sync' AND status IN ('queued','running') LIMIT 1",{"pid":pid})
+                    if active:
+                        continue
             if task in {"project_profile"}:
                 k = one("SELECT COUNT(*) c FROM project_knowledge WHERE project_id=:pid AND status='active'", {"pid":pid})
                 if not k or int(k.get("c") or 0) == 0:
@@ -90,7 +103,9 @@ def enqueue_due_planned_tasks() -> dict[str, Any]:
                             {"scheduled":True,"schedule_key":str(item.get("key") or "")},
                             worker_group=group, priority=20 if task != "proactive_review" else 35,
                             notify_user=task not in {"media_maintenance"},
-                            dedupe_key=f"schedule:{item.get('key')}:{pid}:{now.strftime('%Y%m%d')}")
+                            dedupe_key=f"wordpress_sync:{pid}" if task == "wordpress_sync" else f"schedule:{item.get('key')}:{pid}:{now.strftime('%Y%m%d')}")
+            if task == "wordpress_sync":
+                web_enqueued = True
             _meta_set(key, now.isoformat(timespec="seconds"))
             enqueued.append({"job_id":jid,"project_id":pid,"task":task,"label":title})
     return {"count":len(enqueued),"items":enqueued}

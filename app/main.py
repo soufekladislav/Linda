@@ -29,6 +29,7 @@ from .engine import engine_client
 from .fresh_core import from_connector
 from . import fresh_key
 from .content_search import search_content
+from .web_knowledge import source_overview, search_catalogue
 from .manifest import build_manifest
 from .media_tools import resolve_upload_path, optimize_image_bytes, optimize_video_path, validate_image_bytes, thumbnail_path, file_mime, pillow_available
 from .repositories import (
@@ -487,32 +488,49 @@ def _reschedule_overdue_posts(user_id: int, project_id: int, start_date: datetim
     return changed
 
 def _proactive_brief(user_id: int, project_id: int) -> dict[str, Any]:
-    if not project_id:
-        return {"message": "Ahoj, jsem Linda. Vyber projekt a ráda tě provedu celým nastavením. Nejsi na to sám 🙂", "actions": []}
-    connected = rows("SELECT provider FROM social_connectors WHERE user_id=:uid AND project_id=:pid AND status IN ('connected','configured')", {"uid": user_id, "pid": project_id})
-    knowledge = int((rows("SELECT COUNT(*) c FROM project_knowledge WHERE project_id=:pid AND status='active'", {"pid": project_id}) or [{"c":0}])[0].get("c") or 0)
-    approvals = int((rows("SELECT COUNT(*) c FROM posts WHERE project_id=:pid AND status IN ('draft','ready')", {"pid": project_id}) or [{"c":0}])[0].get("c") or 0)
-    overdue = int((rows("SELECT COUNT(*) c FROM posts WHERE project_id=:pid AND published_at IS NULL AND scheduled_at<NOW() AND status IN ('scheduled','ready','draft')", {"pid": project_id}) or [{"c":0}])[0].get("c") or 0)
-    due_today = int((rows("SELECT COUNT(*) c FROM posts WHERE project_id=:pid AND DATE(scheduled_at)=CURDATE() AND status='scheduled'", {"pid": project_id}) or [{"c":0}])[0].get("c") or 0)
-    parts = ["Ahoj, jsem Linda a ráda tě provedu celým procesem nastavení i plánování. Nejsi na to sám 🙂"]
+    p = project(user_id,project_id) if project_id else None
+    if not p:
+        return {"message":"Vyber projekt a společně se podíváme na tvoje podnikání.","actions":[]}
+    info = source_overview(project_id)
+    counts = info["counts"]
+    wp = one("SELECT id,status FROM social_connectors WHERE project_id=:pid AND user_id=:uid AND provider='wordpress' ORDER BY id DESC LIMIT 1",
+             {"uid":p["user_id"],"pid":project_id})
+    active_sync = one("SELECT id,status FROM task_queue WHERE project_id=:pid AND type='wordpress_sync' AND status IN ('queued','running') ORDER BY id DESC LIMIT 1",{"pid":project_id})
+    editable = fresh_key.can_edit_local_project(user_id,project_id)
     actions = []
-    if not connected:
-        parts.append("Nejdřív bych připojila publikační kanály, ať můžu plán nejen navrhovat, ale i skutečně provádět.")
-        actions.append({"label":"Připojit kanály","href":f"?page=connectors&project_id={project_id}"})
-    if knowledge == 0:
-        parts.append("Zatím nemám načtený web. Bez znalostí webu nedokážu bezpečně vybírat produkty, články ani cílové odkazy.")
-        actions.append({"label":"Načíst web","href":f"?page=knowledge&project_id={project_id}"})
-    if approvals:
-        parts.append(f"Ke kontrole čeká {approvals} výstupů.")
-        actions.append({"label":f"Schválit ({approvals})","href":f"?page=content&project_id={project_id}&view=approval"})
-    if overdue:
-        parts.append(f"V kalendáři je {overdue} starších nepublikovaných položek. Umím je hromadně přesunout na nové termíny.")
-        actions.append({"label":f"Přeplánovat ({overdue})","action":"reschedule_overdue"})
-    if due_today:
-        parts.append(f"Na dnešek je naplánováno {due_today} výstupů.")
-    if len(parts) == 1:
-        parts.append("Projekt je připravený. Napiš mi obchodní cíl nebo co chceš dnes zlepšit a navrhnu další krok.")
-    return {"message": " ".join(parts), "actions": actions[:4]}
+    review = False
+    if info["total"]:
+        message = f"Ve znalostech projektu mám {counts['page']} stránek, {counts['post']} článků a {counts['product']} produktů."
+    else:
+        message = "Zatím nemám načtený obsah tvého webu."
+    if info["last"]:
+        message += f" Poslední evidované načtení: {info['last']}."
+    if active_sync:
+        message += " Načtení webu právě probíhá nebo čeká ve frontě. Jakmile bude dokončeno, zkontrolujeme obsah."
+    elif not wp or wp.get("status") not in {"connected","configured","active"}:
+        message += " Nejdříve potřebuji funkční propojení webu přes Fresh Core."
+        if editable:
+            actions.append({"label":"Nastavit propojení webu","href":f"?page=connectors&project_id={project_id}&provider=wordpress"})
+    elif info["state"] != "complete":
+        labels = {"partial":"Poslední import byl jen částečný; původní znalosti zůstaly zachované.",
+                  "failed":"Poslední načtení se nepodařilo dokončit.",
+                  "stale":"Znalosti webu jsou starší než dva dny.",
+                  "running":"Předchozí načtení nemá potvrzený konec.",
+                  "unverified":"Úplnost staršího importu zatím nemám ověřenou.",
+                  "missing":"Nejprve si potřebuji přečíst web."}
+        message += " " + labels.get(info["state"],"Aktuálnost obsahu není ověřená.")
+        if editable:
+            actions.append({"label":"Aktualizovat znalosti webu","action":"sync_web"})
+        review = bool(info["total"])
+    elif not info["total"]:
+        message += " Export byl dokončen, ale neobsahuje veřejné stránky, články ani produkty. Zkontroluj zdroj webu."
+        actions.append({"label":"Zkontrolovat načtený obsah","href":f"?page=knowledge&project_id={project_id}"})
+    else:
+        message += " Web mám načtený. Navrhuji nejdřív společně projít existující obsah a příležitosti, než začneme vytvářet nové příspěvky."
+        review = True
+    if info["total"]:
+        actions.append({"label":"Zobrazit znalosti","href":f"?page=knowledge&project_id={project_id}"})
+    return {"message":message,"actions":actions[:2],"review":review}
 
 def _admin_queue_rows(
     limit: int = 300,
@@ -1042,12 +1060,18 @@ async def root(request: Request):
                 count = _reschedule_overdue_posts(uid_action, pid)
                 return JSONResponse({"ok": True, "message": f"Přeplánovala jsem {count} starších položek do nejbližších volných dní.", "href": f"?page=calendar&project_id={pid}"})
             if action == "sync_web":
-                wp = next((x for x in list_connectors(uid_action, pid) if x.get("provider") == "wordpress"), None)
+                if not fresh_key.can_edit_local_project(uid_action,pid):
+                    return JSONResponse({"ok":False,"error":"K aktualizaci webu potřebuješ oprávnění editora."},status_code=403)
+                owner=int(project(uid_action,pid)["user_id"])
+                wp=one("SELECT id FROM social_connectors WHERE user_id=:uid AND project_id=:pid AND provider='wordpress' ORDER BY id DESC LIMIT 1",{"uid":owner,"pid":pid})
                 if not wp:
-                    return JSONResponse({"ok": False, "error": "Nejdřív připoj WordPress / Fresh Core."}, status_code=400)
-                jid = queue_job(uid_action,pid,"wordpress_sync","Synchronizuji znalosti z webu",{"manual":True,"connector_id":int(wp["id"])},worker_group="maintenance",priority=50,notify_user=True,dedupe_key=f"wordpress_sync:{pid}")
-                return JSONResponse({"ok": True, "message": f"Synchronizaci webu jsem přidala do fronty #{jid}.", "href": f"?page=queue"})
+                    return JSONResponse({"ok":False,"error":"Nejdřív připoj WordPress / Fresh Core vlastníka projektu."},status_code=400)
+                active=one("SELECT id FROM task_queue WHERE project_id=:pid AND type='wordpress_sync' AND status IN ('queued','running') ORDER BY id DESC LIMIT 1",{"pid":pid})
+                jid=int(active["id"]) if active else queue_job(uid_action,pid,"wordpress_sync","Synchronizuji znalosti z webu",{"manual":True},worker_group="maintenance",priority=50,notify_user=True,dedupe_key=f"wordpress_sync:{pid}")
+                return JSONResponse({"ok":True,"message":f"Načtení webu čeká nebo probíhá (#{jid}). Výsledek uvidíš zde po aktualizaci.","href":f"?page=dashboard&project_id={pid}"})
             if action == "refresh_profile":
+                if not fresh_key.can_edit_local_project(uid_action,pid):
+                    return JSONResponse({"ok":False,"error":"K aktualizaci profilu potřebuješ oprávnění editora."},status_code=403)
                 jid = queue_job(uid_action,pid,"project_profile","Linda aktualizuje profil projektu",{"manual":True},worker_group="text",priority=90,notify_user=True,dedupe_key=f"project_profile:{pid}")
                 return JSONResponse({"ok": True, "message": f"Aktualizaci AI profilu jsem přidala do fronty #{jid}."})
             if action == "analyze_brand":
@@ -2023,15 +2047,27 @@ async def root(request: Request):
 
     if page == "knowledge":
         selected = int(request.query_params.get("project_id") or request.session.get("current_project_id") or 0)
+        if selected and not project(uid,selected):
+            raise HTTPException(403,"Projekt není dostupný.")
         if request.method=="POST":
             form=await request.form();verify_csrf(request,str(form.get("csrf") or ""));action=str(form.get("action") or "");pid=int(form.get("project_id") or selected)
-            if not project(uid,pid):_flash(request,"Projekt nenalezen.");return _redirect("knowledge")
+            if not project(uid,pid) or not fresh_key.can_edit_local_project(uid,pid):
+                raise HTTPException(403,"K aktualizaci znalostí potřebuješ oprávnění editora.")
             if action in {"wordpress","load_wp_data","sync"}:
-                jid=queue_job(uid,pid,"wordpress_sync","Synchronizuji znalosti z webu",{"manual":True},worker_group="maintenance",priority=50,notify_user=True,dedupe_key=f"wordpress_sync:{pid}");_flash(request,f"Synchronizace je ve frontě #{jid}.")
+                active=one("SELECT id FROM task_queue WHERE project_id=:pid AND type='wordpress_sync' AND status IN ('queued','running') ORDER BY id DESC LIMIT 1",{"pid":pid})
+                jid=int(active["id"]) if active else queue_job(uid,pid,"wordpress_sync","Synchronizuji znalosti z webu",{"manual":True},worker_group="maintenance",priority=50,notify_user=True,dedupe_key=f"wordpress_sync:{pid}")
+                _flash(request,f"Načtení webu čeká nebo probíhá (#{jid}).")
             elif action in {"profile","refresh_profile"}:
                 jid=queue_job(uid,pid,"project_profile","Linda aktualizuje profil firmy",{"manual":True},worker_group="text",priority=80,notify_user=True,dedupe_key=f"project_profile:{pid}");_flash(request,f"Profil je ve frontě #{jid}.")
             return _redirect("knowledge",f"&project_id={pid}")
-        return _render(request,"knowledge.html","Znalostní báze",page,rows=knowledge_rows(uid,selected or None,250),projects=project_options(uid),selected_project=selected)
+        q=str(request.query_params.get("q") or "").strip()[:160]
+        kind=str(request.query_params.get("source_type") or "")
+        page_arg=str(request.query_params.get("result_page") or "1")[:6]
+        result_page=max(1,int(page_arg)) if page_arg.isascii() and page_arg.isdigit() else 1
+        catalogue=search_catalogue(uid,selected,q,kind,result_page)
+        return _render(request,"knowledge.html","Znalosti webu",page,rows=catalogue["rows"],projects=project_options(uid),selected_project=selected,
+                       knowledge_info=source_overview(selected) if selected else None,can_edit_knowledge=bool(selected and fresh_key.can_edit_local_project(uid,selected)),
+                       catalogue=catalogue,search_q=q,source_type=kind)
 
     if page in {"media", "images"}:
         selected=int(request.query_params.get("project_id") or request.session.get("current_project_id") or 0)

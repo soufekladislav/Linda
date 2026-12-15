@@ -20,8 +20,8 @@
   {% if proactive_brief %}
   <aside class="linda-brief046" data-proactive-brief>
     <img src="{{ linda_image }}" alt="Linda">
-    <div><strong>Dnes bych začala tady</strong><p>{{ proactive_brief.message }}</p>
-      {% if proactive_brief.actions %}<div class="chat-actions046">{% for a in proactive_brief.actions %}{% if a.href %}<a class="chat-action046" href="{{ a.href }}">{{ a.label }}</a>{% else %}<button type="button" class="chat-action046" data-chat-action="{{ a.action }}" data-project-id="{{ current_project.id }}">{{ a.label }}</button>{% endif %}{% endfor %}</div>{% endif %}
+    <div><strong>Co o projektu vím a co doporučuji</strong><p>{{ proactive_brief.message }}</p>
+      {% if proactive_brief.review or proactive_brief.actions %}<div class="chat-actions046">{% if proactive_brief.review %}<button type="button" class="chat-action046" data-knowledge-review>Probrat příležitosti s Lindou</button>{% endif %}{% for a in proactive_brief.actions %}{% if a.href %}<a class="chat-action046" href="{{ a.href }}">{{ a.label }}</a>{% else %}<button type="button" class="chat-action046" data-chat-action="{{ a.action }}" data-project-id="{{ current_project.id }}">{{ a.label }}</button>{% endif %}{% endfor %}</div>{% endif %}
     </div>
   </aside>
   {% endif %}
@@ -35,7 +35,7 @@
       </div>
       {% endfor %}
     {% else %}
-      <div class="chat-empty045"><img src="{{ linda_image }}" alt="Linda"><div><h3>Ahoj, jsem Linda.</h3><p>Ráda tě provedu celým procesem nastavení a plánování. Nejsi na to sám 🙂 Napiš mi, co chceš prodat, zlepšit nebo nastavit. Pokud bude potřeba něco otevřít v aplikaci, pošlu ti rovnou odkaz nebo akci.</p></div></div>
+      <div class="chat-empty045"><img src="{{ linda_image }}" alt="Linda"><div><h3>Ahoj, jsem Linda.</h3><p>Nemusíš vědět, co přesně potřebuješ. Napiš mi třeba „Chci více zákazníků“. Společně se podíváme na tvůj web, nabídku a dosavadní komunikaci a navrhneme další krok.</p></div></div>
     {% endif %}
   </div>
 

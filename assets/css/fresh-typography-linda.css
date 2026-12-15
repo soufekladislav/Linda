@@ -157,3 +157,6 @@ body.workspace-page042,body:has(.feedback-workspace){background:var(--fc-ui-pape
   html body .auth-card042 textarea,
   html body .auth-card042 select{font-size:16px!important}
 }
+
+/* Issue #6: catalogue filters wrap without a new navigation surface. */
+.app042 .fresh-search:has(select){flex-wrap:wrap;max-width:none;gap:8px}.app042 .fresh-search:has(select) select{width:auto;max-width:100%;flex:0 1 200px}.app042 .fresh-search:has(select) input[type=search]{flex:1 1 180px}.app042 .content-row a{overflow-wrap:anywhere}

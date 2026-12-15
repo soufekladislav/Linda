@@ -55,4 +55,19 @@ with sync_playwright() as p:
     assert page.evaluate("matchMedia('(max-width:900px)').matches"), page.evaluate("innerWidth")
     page.wait_for_function("""getComputedStyle(document.querySelector('input[name="key"]')).fontSize === '16px'""", timeout=5000)
     assert style('input[name="key"]',"fontSize")=="16px", style('input[name="key"]',"fontSize")
+    env.filters["chat_markup"]=str
+    html=env.get_template("dashboard.html").render(title="Linda",app_version="0.4.9.0",current_page="dashboard",
+        user={"name":"Test","role":"editor"},current_project={"id":2,"name":"Projekt"},current_project_id=2,
+        project_options_global=[{"id":2,"name":"Projekt"}],project_nav=[("dashboard","Linda")],
+        unread_count=0,notification_preview=[],linda_image="/image.png",csrf="test",queue={"queued":0,"running":0},
+        approval_count=0,chat_messages=[],proactive_brief={"message":"Mám 400 článků.","review":True,"actions":[]})
+    page.set_viewport_size({"width":1440,"height":900})
+    page.goto("http://localhost:8765/?page=dashboard&project_id=2",wait_until="domcontentloaded")
+    page.locator("[data-knowledge-review]").click()
+    message=page.locator('[data-linda-chat-form] textarea[name="message"]')
+    assert "Zhodnoť načtený obsah" in message.input_value()
+    message.fill("Moje vlastní otázka")
+    page.locator("[data-knowledge-review]").click()
+    assert message.input_value()=="Moje vlastní otázka"
+    assert page.locator("form[data-linda-chat-form]").is_visible()
     browser.close()
