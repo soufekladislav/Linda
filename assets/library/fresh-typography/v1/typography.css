@@ -1,0 +1,35 @@
+/* Fresh typography v1 — Fresh Chat static/account.css reference.
+   Karel keeps its workflow layout, readable text and semantic hierarchy. */
+:root{--fc-type-base:14px;--fc-type-ui:13px;--fc-type-meta:12px;--fc-type-h3:15px;--fc-type-h2:16px;--fc-type-h1:clamp(23px,3vw,30px);--fc-line-height:1.55;font-family:Poppins,system-ui,sans-serif;font-size:var(--fc-type-base);line-height:var(--fc-line-height);font-synthesis:none}
+html,body{font-family:Poppins,system-ui,sans-serif;line-height:var(--fc-line-height);font-size:var(--fc-type-base)}
+button,input,textarea,select{font-family:inherit}
+.page .hero-row h1,.page .view-head h1,.page .container h1,.page .content-view h1{font-size:var(--fc-type-h1);line-height:1.25;font-weight:650;letter-spacing:-.03em}
+.page h2{font-size:var(--fc-type-h2);line-height:1.4;font-weight:650}
+.page h3{font-size:var(--fc-type-h3);line-height:1.45}
+.page p,.page .muted{line-height:1.6}
+.page .btn,.page .btn.small,.karel-navigation a,.karel-navigation .side-logout,.karel-navigation .karel-primary-menu>a b{font-size:var(--fc-type-ui);font-weight:600}
+.page .form-grid label,.page label{font-size:var(--fc-type-ui);font-weight:600}
+.page input:not([type=checkbox]):not([type=radio]),.page select,.page textarea{font-size:var(--fc-type-base);min-width:0}
+.page .fresh-detail>summary{font-size:var(--fc-type-ui)!important;font-weight:600}
+.page .fresh-detail>summary span:not(.fresh-dev){font-size:var(--fc-type-meta);color:#4d5c4d}
+.page .fresh-detail>summary .integration-label{font-size:var(--fc-type-ui);font-weight:600;color:var(--ink)}
+.page .fresh-detail-body,.page .system-list div,.page .system-list div span,.page .system-list div b,.page .system-list div small{font-size:var(--fc-type-ui);line-height:1.55}
+.page .system-list div{align-items:flex-start;gap:12px;flex-wrap:wrap}
+.page .system-list div b{max-width:100%;overflow-wrap:anywhere}
+.page .integration-status{font-size:var(--fc-type-meta)!important;font-weight:600!important}
+.page .integration-status.state-verified{color:#365709!important}
+.page .integration-status.state-failed{color:#922d2d!important}
+.page .integration-status.state-partial,.page .integration-status.state-paired{color:#73531c!important}
+.page .admin-user b,.page .admin-user select,.page .admin-user>div span,.page .admin-stats span{font-size:var(--fc-type-ui)}
+.page .dev-lane h3,.page .dev-issue,.page .dev-issue summary strong,.page .dev-issue-detail p{font-size:var(--fc-type-ui);line-height:1.55}
+.page .dev-source,.page .dev-issue small,.page .dev-issue summary:after,.page .dev-kpis small,.page .dev-lane h3 small{font-size:var(--fc-type-meta);color:#53634f}
+.page .dev-lane{min-width:0}
+.page .fresh-search input{font-size:var(--fc-type-base)}
+.page .fresh-search-panel,.page .fresh-search-panel small{font-size:var(--fc-type-meta)}
+.karel-navigation .side-brand strong{font-size:16px}
+.karel-navigation .side-brand small,.karel-navigation .side-group-label,.karel-navigation .karel-account-link small{font-size:var(--fc-type-meta)!important}
+.karel-navigation .side-project-links a{font-size:var(--fc-type-meta)}
+.karel-navigation .unified-switch{font-size:var(--fc-type-ui)}
+.page .manifest-links{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.page .manifest-links a{font-size:var(--fc-type-ui)}
+@media(max-width:760px){.page input:not([type=checkbox]):not([type=radio]),.page select,.page textarea{font-size:16px}.page .hero-row{flex-wrap:wrap}.page .system-list div{display:grid;grid-template-columns:1fr;gap:4px}}

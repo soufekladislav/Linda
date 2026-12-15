@@ -1,0 +1,94 @@
+/* Linda host adapter for the unmodified Fresh Typography / UX 1.1.0 package.
+   Palette reference: Karel app/static/app.css. Keep domain UI and JS hooks intact.
+   Loaded last to supersede the historic ux042/045/046 typography overrides. */
+:root {
+  --fc-ui-green:#9ec415; --fc-ui-pink:#e40058; --fc-ui-ink:#111713;
+  --fc-ui-deep:#0d140f; --fc-ui-paper:#f4f6f2; --fc-ui-white:#fff;
+  --fc-ui-line:#dde2da; --fc-ui-muted:#53634f; --fc-ui-shadow:0 14px 35px rgba(13,20,15,.08);
+  --green:var(--fc-ui-green); --pink:var(--fc-ui-pink); --text:var(--fc-ui-ink);
+  --bg:var(--fc-ui-paper); --line:var(--fc-ui-line); --muted:var(--fc-ui-muted);
+  --fc-green:var(--fc-ui-green); --fc-pink:var(--fc-ui-pink); --fc-ink:var(--fc-ui-ink);
+  --fc-bg:var(--fc-ui-paper); --fc-muted:var(--fc-ui-muted); --fc-line:var(--fc-ui-line);
+  --linda-green:var(--fc-ui-green); --linda-pink:var(--fc-ui-pink); --linda-ink:var(--fc-ui-ink);
+  --linda-bg:var(--fc-ui-paper); --linda-line:var(--fc-ui-line); --linda-muted:var(--fc-ui-muted);
+  --l46-green:var(--fc-ui-green); --l46-pink:var(--fc-ui-pink); --l46-ink:var(--fc-ui-ink);
+  --l46-muted:var(--fc-ui-muted); --l46-bg:var(--fc-ui-paper); --l46-line:var(--fc-ui-line);
+}
+html,body{font-family:Poppins,system-ui,sans-serif;font-size:var(--fc-type-base);line-height:var(--fc-line-height)}
+body.workspace-page042,body:has(.feedback-workspace){background:var(--fc-ui-paper);color:var(--fc-ui-ink)}
+.workspace-page042 .main042,.workspace-page042 .content042{min-width:0}
+.workspace-page042 .top042,.workspace-page042 .sidebar042{background:var(--fc-ui-white);border-color:var(--fc-ui-line)}
+.workspace-page042 .card{border-color:var(--fc-ui-line);box-shadow:var(--fc-ui-shadow)!important}
+.workspace-page042 h1,.workspace-page042 .top-left042 h1{font-size:var(--fc-type-h1)!important;line-height:1.25;font-weight:600;letter-spacing:-.03em}
+.workspace-page042 h2,.auth-page042 .auth-card042 h2{font-size:var(--fc-type-h2)!important;line-height:1.4;font-weight:600}
+.workspace-page042 h3{font-size:var(--fc-type-h3)!important;line-height:1.45;font-weight:600}
+.workspace-page042 p,.workspace-page042 .chat-bubble045,.workspace-page042 .chat-markup046,.workspace-page042 .content-body045>p,.workspace-page042 .approval-copy065 p,.workspace-page042 .queue-item046 p,.workspace-page042 .linda-brief046 p{font-size:var(--fc-type-base)!important;line-height:1.55!important}
+.workspace-page042 .btn,.workspace-page042 button:not(.menu-toggle):not(.chat-send045):not(.help-button046):not(.sidebar-backdrop045),
+.workspace-page042 label,.workspace-page042 th,.workspace-page042 .project-nav042 a,.workspace-page042 .global-nav042 a,
+.workspace-page042 .calendar-post-body042 strong,.workspace-page042 .media-info045 strong,.workspace-page042 .queue-admin-row046 strong,
+.workspace-page042 .calendar-scope046 a,.workspace-page042 .chat-action046,.auth-page042 label,.auth-page042 .btn,.auth-page042 button,.feedback-workspace button,.feedback-workspace label{
+  font-size:var(--fc-type-ui)!important;font-weight:600;
+}
+.workspace-page042 small,.workspace-page042 .muted,.workspace-page042 .eyebrow,.workspace-page042 .calendar-post-meta042,
+.workspace-page042 .calendar-empty046,.workspace-page042 .chat-hint045,.workspace-page042 .content-meta045,.workspace-page042 .content-link045,
+.workspace-page042 .connector-note046,.workspace-page042 .connector-steps046 span,.workspace-page042 .queue-live-meta047,
+.workspace-page042 .queue-runtime047,.workspace-page042 .queue-last-run065,.workspace-page042 .queue-kpis065 span,.workspace-page042 .failed-meta065,
+.workspace-page042 .work-indicator37 b,.workspace-page042 .notification-item046 small,.workspace-page042 .post-editor-status047,
+.workspace-page042 .post-editor-library-head047,.workspace-page042 .post-editor-library-item047 span,.workspace-page042 .post-editor-library-empty047,
+.workspace-page042 .post-job-state065 small,.workspace-page042 .calendar-job065 small,.workspace-page042 .pending-change067 small,
+.workspace-page042 .media-maintenance-stats069 span,.auth-page042 .auth-security042,.auth-page042 .auth-switch042,.feedback-workspace .feedback-meta{
+  font-size:var(--fc-type-meta)!important;line-height:1.55!important;
+}
+.workspace-page042 .chat-bubble045 small,.workspace-page042 .chat-hint045{color:var(--fc-ui-muted)!important}
+.workspace-page042 .calendar-post-body042 p,.workspace-page042 .notification-item046 span,.workspace-page042 .queue-admin-row046 p,
+.workspace-page042 .connector-oauth046 p,.workspace-page042 .coworker-person045 p{font-size:var(--fc-type-meta)!important;line-height:1.55!important}
+.workspace-page042 input:not([type=checkbox]):not([type=radio]),.workspace-page042 select,.workspace-page042 textarea,
+.auth-page042 input:not([type=checkbox]):not([type=radio]),.auth-page042 select,.auth-page042 textarea,.feedback-workspace input,.feedback-workspace select,.feedback-workspace textarea{
+  font-family:inherit;font-size:var(--fc-type-base)!important;min-width:0;
+}
+.workspace-page042 .calendar-post-actions042 .btn,.workspace-page042 .calendar-post-actions042 button{min-height:32px!important;white-space:normal;overflow-wrap:anywhere}
+.workspace-page042 .calendar-post-meta042,.workspace-page042 .queue-item046,.workspace-page042 .media-info045,.workspace-page042 .notification-item046,.workspace-page042 .post-editor-library-item047{overflow-wrap:anywhere}
+.workspace-page042 .top-left042 small{overflow-wrap:anywhere}
+.workspace-page042 .fresh-ux-sidebar{height:100vh;height:100dvh;min-height:0;max-height:100vh;max-height:100dvh;overflow:hidden;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.workspace-page042 .fresh-ux-sidebar-work{padding:0 3px 4px;scrollbar-width:thin}
+.workspace-page042 .fresh-ux-sidebar-management{padding:0 3px;scrollbar-width:thin}
+.workspace-page042 .sidebar042 .brand042 strong{font-size:16px;font-weight:700}
+.workspace-page042 .sidebar042 .brand042 small,.workspace-page042 .sidebar042 .sidebar-footer042 small{font-size:var(--fc-type-meta)!important;overflow-wrap:anywhere}
+.workspace-page042 .brand042>div:last-child{min-width:0}
+.workspace-page042 .project-switch042{background:var(--fc-ui-paper);border-color:var(--fc-ui-line)}
+.workspace-page042 .project-nav042 a,.workspace-page042 .global-nav042 a{color:var(--fc-ui-ink);min-height:36px;line-height:1.35;overflow-wrap:anywhere}
+.workspace-page042 .project-nav042 a.active,.workspace-page042 .global-nav042 a.active{background:#eff5d8;box-shadow:inset 3px 0 0 var(--fc-ui-green)}
+.workspace-page042 .fresh-ux-sidebar .sidebar-footer042{margin-top:8px;padding:7px 0 0}
+.workspace-page042 .sidebar042 .fresh-ux-account-link{display:block;white-space:normal}
+.workspace-page042 .sidebar042 .fresh-ux-logout{color:#a5003f}
+.workspace-page042 .sidebar042 .sidebar-footer042 a{font-size:var(--fc-type-ui)}
+.workspace-page042 :is(a,button,input,textarea,select,summary):focus-visible,.auth-page042 :is(a,button,input,textarea,select):focus-visible,.feedback-workspace :is(a,button,input,textarea,select):focus-visible{outline:2px solid #617700!important;outline-offset:2px}
+.auth-page042{background:var(--fc-ui-deep)}
+.auth-page042:before{background:linear-gradient(140deg,#0d140f,#182019)}
+.auth-page042 .auth-panel042{background:transparent}
+.auth-page042 .auth-card042{background:#fff;color:var(--fc-ui-ink);border-color:var(--fc-ui-line)!important}
+.auth-page042 .auth-card042 :is(label,.eyebrow,.auth-card-linda043,.auth-switch042,.auth-security042,.auth-card042>p){color:var(--fc-ui-muted)}
+.auth-page042 .auth-card042 input{background:#fff;color:var(--fc-ui-ink);border-color:var(--fc-ui-line)}
+.auth-page042 .auth-card042 a b{color:#536800!important}
+.auth-page042 .auth-card042>p{font-size:var(--fc-type-base);color:var(--fc-ui-muted)}
+.auth-page042 .auth-card042 button{background:var(--fc-ui-green)!important;border-color:var(--fc-ui-green)!important;color:var(--fc-ui-ink)!important}
+.auth-page042 .auth-card042 .auth-security042{border-color:var(--fc-ui-line)}
+.feedback-workspace h1{font-size:var(--fc-type-h1);line-height:1.25}
+.feedback-workspace p{overflow-wrap:anywhere}
+.feedback-workspace dialog{max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);overflow:auto}
+@media(min-width:901px){.workspace-page042 .fresh-ux-sidebar{position:sticky;top:0;align-self:start}}
+@media(max-width:900px){
+  .workspace-page042 .fresh-ux-sidebar{position:fixed;top:0;align-self:auto}
+  body.mobile-menu-open045{touch-action:auto}
+  .workspace-page042 .top-left042 h1{font-size:var(--fc-type-h2)!important;white-space:normal;overflow-wrap:anywhere}
+  .workspace-page042 .top-left042 small{white-space:normal;max-width:55vw}
+  .workspace-page042 input:not([type=checkbox]):not([type=radio]),.workspace-page042 select,.workspace-page042 textarea,
+  .auth-page042 input:not([type=checkbox]):not([type=radio]),.auth-page042 select,.auth-page042 textarea,.feedback-workspace input,.feedback-workspace select,.feedback-workspace textarea{font-size:16px!important}
+}
+@media(max-height:460px){.workspace-page042 .fresh-ux-sidebar-management{max-height:65%}}
+@media(max-width:560px){
+  .workspace-page042 .top042{height:auto!important;min-height:60px;padding-block:8px!important}
+  .workspace-page042 .chat-bubble045{max-width:92%!important}
+  .workspace-page042 .calendar-scroll046{overflow:auto}
+  .workspace-page042 .content-grid045,.workspace-page042 .media-grid045{grid-template-columns:minmax(0,1fr)!important}
+}
