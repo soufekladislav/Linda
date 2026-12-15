@@ -28,6 +28,7 @@ from .db import db, one, ping as db_ping, rows, schema_report
 from .engine import engine_client
 from .fresh_core import from_connector
 from . import fresh_key
+from .content_search import search_content
 from .manifest import build_manifest
 from .media_tools import resolve_upload_path, optimize_image_bytes, optimize_video_path, validate_image_bytes, thumbnail_path, file_mime, pillow_available
 from .repositories import (
@@ -41,6 +42,7 @@ from .repositories import (
 from .security import (
     csrf_token,
     current_user,
+    require_user,
     hash_password,
     is_superadmin,
     safe_developer_token,
@@ -1934,10 +1936,18 @@ async def root(request: Request):
                 _flash(request,f"Akce se nepodařila: {exc}")
             return _redirect(page,f"&project_id={selected}" if selected else "")
         content_view = str(request.query_params.get("view") or ("approval" if page=="approvals" else "all"))
-        data=content_rows(uid,selected or None,250)
+        search_q = str(request.query_params.get("q") or "").strip()[:160] if page != "calendar" else ""
+        page_arg = str(request.query_params.get("result_page") or "1")[:6]
+        search_page = max(1, min(100000, int(page_arg))) if page_arg.isascii() and page_arg.isdigit() else 1
+        search_view = "approval" if page == "approvals" else content_view
+        search_result = None
+        if search_q:
+            if selected and not project(uid, selected): raise HTTPException(403, "Projekt není dostupný.")
+            search_result = search_content(uid, selected or None, search_view, search_q, search_page)
+        data=search_result["posts"] if search_result is not None else content_rows(uid,selected or None,250)
         if page=="approvals" or (page=="content" and content_view=="approval"):
             data=[x for x in data if str(x.get("status")) in {"draft","ready"}]
-        article_data = blog_rows(uid,selected or None,120) if page!="calendar" else []
+        article_data = search_result["articles"] if search_result is not None else (blog_rows(uid,selected or None,120) if page!="calendar" else [])
         if page=="content":
             if content_view=="articles":
                 data=[]
@@ -1988,7 +1998,7 @@ async def root(request: Request):
         template="calendar.html" if page=="calendar" else "content.html"
         approval_mode = page=="approvals" or (page=="content" and content_view=="approval")
         approval_blogs = article_data if approval_mode else []
-        return _render(request,template,{"content":"Obsah","approvals":"Obsah","calendar":"Kalendář"}[page],page,rows=data,articles=article_data,content_view=content_view,projects=project_options(uid),selected_project=selected,approval_mode=approval_mode,approval_blogs=approval_blogs,calendar_platforms=calendar_platforms,active_networks=active_networks,calendar_dates=calendar_dates,calendar_matrix=calendar_matrix,overdue_count=overdue_count,calendar_scope=calendar_scope,now_date=datetime.now().strftime("%Y-%m-%d"))
+        return _render(request,template,{"content":"Obsah","approvals":"Obsah","calendar":"Kalendář"}[page],page,rows=data,articles=article_data,content_view=content_view,projects=project_options(uid),selected_project=selected,approval_mode=approval_mode,approval_blogs=approval_blogs,search_q=search_q,search_result=search_result,search_page=search_page,calendar_platforms=calendar_platforms,active_networks=active_networks,calendar_dates=calendar_dates,calendar_matrix=calendar_matrix,overdue_count=overdue_count,calendar_scope=calendar_scope,now_date=datetime.now().strftime("%Y-%m-%d"))
 
     if page == "blog":
         selected=int(request.query_params.get("project_id") or request.session.get("current_project_id") or 0)
@@ -2159,15 +2169,16 @@ from . import fresh_feedback as feedback_service
 @app.get('/feedback', response_class=HTMLResponse)
 def feedback_page(request: Request, after_id: int = 0):
     user=require_user(request)
-    actor={'id':user['id'],'name':user.get('name',''),'admin':is_superadmin(user)}
+    if not is_superadmin(user) or request.session.get('actor_user'):
+        raise HTTPException(403, 'Pouze Superadmin.')
+    actor={'id':user['id'],'name':user.get('name',''),'admin':True}
     try:
         result=feedback_service.list_page('linda',actor,after_id)
         unavailable=False
     except feedback_service.Unavailable:
         result=dict(records=[],has_more=False,next_after_id=0); unavailable=True
-    return HTMLResponse(templates.get_template('fresh_feedback.html').render(rows=result['records'],has_more=result['has_more'],
-        next_after_id=result['next_after_id'],unavailable=unavailable,feedback_path='/feedback',feedback_back='/',
-        feedback_csrf=csrf_token(request),feedback_admin=actor['admin']),status_code=503 if unavailable else 200,headers={'Cache-Control':'no-store'})
+    context = _context(request, 'Zpětná vazba', 'feedback', rows=result['records'], has_more=result['has_more'], next_after_id=result['next_after_id'], unavailable=unavailable, feedback_path='/feedback')
+    return HTMLResponse(templates.get_template('fresh_feedback.html').render(**context),status_code=503 if unavailable else 200,headers={'Cache-Control':'no-store'})
 
 @app.post('/feedback/submit')
 def feedback_submit(request: Request, body: dict):
@@ -2182,3 +2193,29 @@ def feedback_submit(request: Request, body: dict):
         return JSONResponse({'ok':False,'error':'Neplatný podnět.'},status_code=400)
     except feedback_service.Unavailable:
         return JSONResponse({'ok':False,'error':'Uložení v Karlovi nebylo potvrzeno.'},status_code=503)
+
+
+@app.post("/content/search/suggest")
+def content_search_suggest(request: Request, body: dict):
+    user = require_user(request)
+    verify_csrf(request, request.headers.get("X-CSRF-Token"))
+    uid = int(user["id"])
+    q = str(body.get("q") or "").strip()[:160]
+    if len(q) < 2:
+        return {"results": [], "has_more": False}
+    try:
+        pid = int(body.get("project_id") or 0)
+    except (TypeError, ValueError):
+        raise HTTPException(400, "Neplatný projekt.")
+    if pid < 0 or (pid and not project(uid, pid)):
+        raise HTTPException(403, "Projekt není dostupný.")
+    view = str(body.get("view") or "all")
+    result = search_content(uid, pid or None, view, q, 1, suggestions=True)
+    links = []
+    for kind, group in (("posts", result["posts"]), ("articles", result["articles"])):
+        for row in group:
+            link = "/?" + urlencode({"page": "content", "project_id": pid, "view": view, "q": q})
+            links.append({"title": row.get("title") or "Bez názvu",
+                          "meta": str(row.get("platform") or "Článek") + " · " + str(row.get("status") or ""),
+                          "url": link})
+    return JSONResponse({"results": links, "has_more": result["has_more"]}, headers={"Cache-Control": "no-store"})

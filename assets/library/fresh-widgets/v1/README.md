@@ -1,0 +1,10 @@
+# Fresh Widgets 1.0.0
+Jediný kanonický frontend: Karel app/static/library/fresh-widgets/v1/widgets.{js,css}. Ema používá byte-for-byte identickou kopii ve static/library/fresh-widgets/v1. Lokální distribuce zaručí nezávislost při výpadku Karla; společná verze se nesmí upravovat lokálně. Změny pouze v kanonickém zdroji, bump verze, kopie a kontrola SHA-256 v každém hostu. Nasazení po CI a provozní přejímce. 
+## Zapojení
+Jednou v globální šabloně přihlášené aplikace připojit widgets.css a widgets.js s verzí komponenty; načíst oficiální centrální fresh-chat-connector.js. Žádné host-specific drawer CSS/JS ani duplikované formuláře. 
+- data-fw-chat: data-app-code, data-title, data-launch-label, data-avatar, data-grant-url (same origin), data-project, data-module, data-enabled, volitelné data-csrf, data-admin-url, data-footer-url/label. data-require-project=1 pouze u hostů vyžadujících projekt; volitelný data-fw-project-picker pokud žádný projekt není vybrán. Projekt a oprávnění vždy znovu ověří server. Widget nezná servisní klíče.
+- data-fw-feedback: data-submit-url (same origin), data-csrf. Volitelný data-fw-feedback-open na stránce centrální evidence otevře tentýž dialog. Host backend předá podnět do centrální evidence Karla. 
+## Vzhled a chování
+Vzor Ema: pravý celo-výškový panel, stmavení stránky, 520 px výchozí šířka, 360–1000 px podle viewportu, tažením / klávesnicí, dvojklik reset, zachování šířky, iframe zůstává při tažení připojený. Mobil celá šířka a visualViewport. Zavření přes křížek, backdrop a Escape. Zpětná vazba jako vertikální záložka na pravé straně, jeden dialog, potvrzení pouze po úspěšném serverovém zápisu, zachování rozepsaného textu při chybě. Zpětná vazba nezávisí na aktivaci chatu. Obsah chatu v iframe vlastní Fresh Chat.
+## Přejímka
+Jedna instance na všech přihlášených routách, žádná v nepřihlášeném stavu; shoda souborů všech hostů; desktop, mobil a resize bez nového grant request; správný kontext, diagnostika, retry a zavření; feedback CSRF, zachování textu a idempotence; skutečná odpověď Fresh Chatu a zápis podnětu ověřeny na produkci. První adopce Karel a Ema, další aplikace až následně.

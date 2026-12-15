@@ -1,0 +1,9 @@
+{
+  "name": "fresh-widgets",
+  "version": "1.0.0",
+  "canonical": "soufekladislav/Karel:app/static/library/fresh-widgets/v1",
+  "git_blob_sha": {
+    "widgets.js": "7b916a7447df05f5654eb8c329ae59273c756fe0",
+    "widgets.css": "8322f8ed57a935670af0484fcfe8175791403a55"
+  }
+}

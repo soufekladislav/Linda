@@ -11,6 +11,13 @@
   <a class="{{ 'active' if content_view == 'articles' else '' }}" href="?page=content&project_id={{ selected_project }}&view=articles">Články</a>
   <a class="{{ 'active' if content_view == 'approval' else '' }}" href="?page=content&project_id={{ selected_project }}&view=approval">Ke schválení</a>
 </nav>
+<form class="fresh-search" data-fresh-search data-suggest-url="/content/search/suggest" data-csrf="{{ csrf }}" action="/" method="get">
+  <input type="hidden" name="page" value="content"><input type="hidden" name="project_id" value="{{ selected_project or 0 }}" data-search-scope="number"><input type="hidden" name="view" value="{{ content_view }}" data-search-scope="text">
+  <input type="search" name="q" value="{{ search_q|default('') }}" maxlength="160" placeholder="Hledat v obsahu…" autocomplete="off" aria-label="Hledat v obsahu" aria-controls="content-search-results" aria-expanded="false">
+  <button type="submit">Hledat</button>
+  <div class="fresh-search-panel" id="content-search-results" data-search-panel hidden><div class="fresh-search-status" data-search-status role="status" aria-live="polite"></div><div class="fresh-search-items" data-search-items></div><button type="submit">Zobrazit všechny výsledky</button></div>
+</form>
+{% if search_result %}<div class="fresh-search-summary"><span>{{ search_result.posts_count }} příspěvků · {{ search_result.articles_count }} článků · zdroj: databáze Lindy</span><a href="?page=content&project_id={{ selected_project }}&view={{ content_view }}">Zrušit hledání</a></div>{% if not rows and not articles %}<p role="status">Žádný výsledek pro „{{ search_q }}“.</p>{% endif %}{% endif %}
 
 {% if approval_mode and rows %}
 <form method="post" id="bulkApproval37" class="bulk-bar045">
@@ -63,6 +70,7 @@
 {% elif content_view == 'articles' %}
 <div class="empty card">Zatím žádné články.</div>
 {% endif %}
+{% if search_result %}<nav class="search-pagination" aria-label="Stránky výsledků">{% if search_page > 1 %}<a class="btn secondary" href="?page=content&project_id={{ selected_project }}&view={{ content_view }}&q={{ search_q|urlencode }}&result_page={{ search_page-1 }}">Předchozí</a>{% endif %}<span>Strana {{ search_page }}</span>{% if search_result.has_more %}<a class="btn secondary" href="?page=content&project_id={{ selected_project }}&view={{ content_view }}&q={{ search_q|urlencode }}&result_page={{ search_page+1 }}">Další</a>{% endif %}</nav>{% endif %}
 {% include "_post_editor.html" %}
 </div>
 {% endblock %}

@@ -13,4 +13,10 @@ jobs:
           python-version: '3.11'
       - run: pip install Jinja2==3.1.6
       - run: python -m unittest discover -s tests -p test_fresh_typography.py
+      - run: python -m unittest discover -s tests -p test_content_search.py
+      - run: python -m py_compile app/main.py app/content_search.py
       - run: node --check assets/js/app.js
+      - run: node --check assets/library/fresh-widgets/v1/widgets.js
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/browser_fresh_identity.py
